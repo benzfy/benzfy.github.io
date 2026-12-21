@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="从一次推荐接口灰度开始，动手拆开成功和失败、推演队列积压、读懂单次 Trace，给自己的 AI 服务搭一张能用的监控看板。">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lRuaMMy8t6FDP3NLfDsoJQAnjoRczlNnlnKAC5jN1zQ=' 'sha256-ypdPEvdnzD6mc14wTJWGuRv8qGuQdskKVd+B9AlrC/I='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="用一张交互看板学会流量、错误、延迟和饱和度。切换同步接口、流式对话和异步任务，从用户交付查到具体的故障原因。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lRuaMMy8t6FDP3NLfDsoJQAnjoRczlNnlnKAC5jN1zQ=' 'sha256-GksGKHOoUQZBz6VaXZi4GRqWgSvjjN596NYLPIIbW5k='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232452ee'/%3E%3Cpath d='M3 17H9L13 7L18 25L22 13L25 17H29' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
 <title>服务监控到底该看什么？</title>
 <script>
@@ -59,7 +59,7 @@ header .wrap{height:var(--head);justify-content:space-between}
 #theme svg{width:18px;height:18px}
 #menuBtn,#drawer{display:none}
 #progress{position:absolute;bottom:-1px;height:2px;background:var(--blue);width:100%;transform:scaleX(0);transform-origin:left}
-.hero{display:grid;grid-template-columns:.94fr 1.06fr;align-items:center;gap:5%;padding:clamp(62px,7vw,106px) 0 clamp(60px,6vw,88px)}
+.hero{display:grid;align-items:center}
 .hero>*,.book>*,.split>*,.trio>*,.row>*{min-width:0}
 .eyebrow{font-size:14px;line-height:1.45;font-weight:600;letter-spacing:.075em;color:var(--blue);gap:12px}
 .eyebrow:before{content:"";height:2px;width:28px;background:currentColor}
@@ -109,12 +109,6 @@ section+section{border-top:1px solid var(--line);padding-top:60px}
 .num:after{content:"";width:32px;height:1px;background:var(--blue)}
 .split,.trio,.kpis,.quad,.faults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .trio{grid-template-columns:repeat(3,minmax(0,1fr))}
-.boards{margin:26px 0;gap:14px}
-.boards>div{border-top:3px solid var(--blue);padding:20px 22px 22px;background:var(--pale);font-size:15px}
-.boards>div+div{background:var(--wash);border-color:var(--muted)}
-.boards h3{margin:14px 0 8px;font-size:20px}
-.boards svg{width:36px;height:32px;color:var(--blue)}
-.boards div+div svg{color:var(--muted)}
 .definition{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:baseline;padding:17px 0;border-bottom:1px solid var(--line);font-size:16px}
 .definition:first-child{border-top:1px solid var(--line)}
 .trio{font-size:15px}
@@ -181,8 +175,8 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
  .chartcase .switch{width:100%;justify-content:space-between}.chartcase .switch button{flex:auto}
  .chartcase .row:first-child>.meta{display:none}.chartcase #reading{font-size:12px}.chartcase .row:has(#reading){gap:2px 8px}.compare{font-size:12px}.plot text{font-size:11px}
  .lab{padding:16px;font-size:15px;margin:20px 0}.lab .switch{max-width:100%}.lab h3{font-size:17px}
- .split,.trio{grid-template-columns:1fr;gap:14px}.boards>div{padding:16px 18px}.boards svg{float:right}
- .boards h3{margin-top:0}.definition{grid-template-columns:1fr;gap:5px;font-size:15px}
+ .split,.trio{grid-template-columns:1fr;gap:14px}
+ .definition{grid-template-columns:1fr;gap:5px;font-size:15px}
  .trio b{margin-bottom:0}
  .value{font-size:20px}.kpis>div,.quad>div{font-size:13px}.kpis{gap:6px}.kpis,.quad{margin:17px 0}
  .bars .count,.bars .bin{font-size:11px}.scale{font-size:10px}
@@ -292,6 +286,140 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
  #ledger .unchanged{font-size:15px}
 }
 
+/* The first screen is the working example for the whole lesson. */
+.hero{grid-template-columns:.84fr 1.16fr;column-gap:5%;padding:clamp(42px,4.6vw,68px) 0}
+.hero>div:first-child{align-self:end}
+.hero>.actions{align-self:start}
+.dashboard{grid-column:2;grid-row:1/3}
+.hero h1{font-size:clamp(40px,4.6vw,62px);letter-spacing:-.05em;margin:19px 0}
+.hero .lead{max-width:23em}
+#picker{margin:23px 0 13px}
+.promise{font-size:16px;line-height:1.75;max-width:25em;min-height:3.5em}
+.promise b{color:var(--blue)}
+.actions{margin-top:23px}
+.dashboard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:21px 25px 16px;box-shadow:0 12px 32px #15295708,0 2px 6px #15295704}
+.dashboard .row{gap:6px}
+#boardTitle{font-size:18px;letter-spacing:-.025em}
+#scenario button{min-height:34px;padding:6px 14px}
+#scenario button+button[aria-pressed=true]{color:var(--red)}
+.delivery{display:flex;align-items:baseline;gap:12px;margin:12px 0 17px;color:var(--ink);font-size:15px;font-weight:600}
+#deliveryRate{font:600 clamp(30px,2.9vw,40px)/1.15 var(--mono);color:var(--blue);letter-spacing:-.07em}
+#deliveryCount{font-size:14px;color:var(--muted);font-weight:400}
+.signals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-block:1px solid var(--line)}
+.signals button{padding:17px 16px 15px;text-align:left;min-width:0;position:relative}
+.signals button:nth-child(odd){border-right:1px solid var(--line)}
+.signals button:nth-child(-n+2){border-bottom:1px solid var(--line)}
+.signals button[aria-pressed=true]{background:var(--pale);box-shadow:inset 3px 0 var(--blue)}
+.signals button:focus-visible{z-index:1}
+@media(hover:hover){.signals button:hover{background:var(--pale)}}
+.signalQ{display:flex;gap:10px;color:var(--muted);align-items:baseline;font-size:14px}
+.signalQ b{font-size:17px}
+.readout{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.readout strong{display:block;font:600 24px/1.3 var(--mono);letter-spacing:-.05em;white-space:nowrap}
+.readout small{font:13px/1.5 var(--sans);color:var(--muted);letter-spacing:0}
+.readout strong small{margin-left:5px;color:inherit}
+.spark{flex:1;width:0;min-width:0;max-width:50%;height:40px}
+#interpret{margin:16px 0 8px;min-height:3.35em;font-size:15px;line-height:1.65;color:var(--copy)}
+.dashboard .meta{font-size:12px}
+.book{padding-top:46px}
+.toc h4{margin:0 0 7px;font-size:14px}
+.toc a{padding:7px 0}
+.toc a span{width:18px;text-align:center}
+.toc a+h4{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.toc a[href="#prompt"]{font-size:14px}
+aside .return{margin-top:16px;padding-top:12px}
+.num{font:600 14px/1.5 var(--sans)}
+.template .definition{grid-template-columns:116px minmax(0,1fr);padding:13px 0}
+.template .definition dt small{display:block;color:var(--muted)}
+.template details{margin:10px 0 -6px;border:0;padding:0}
+.template summary,article summary{color:var(--blue)}
+.template details p{margin-top:12px}
+#typeTitle{margin:17px 0}
+.drillHeader{margin-top:25px}
+.drillHeader a{color:var(--blue)}
+.levels{margin-top:12px}
+.levels p{min-height:3.7em}
+#boards details p, #prompt details p{margin:14px 0}
+#prompt details+details{margin-top:0;border-top:none}
+#prompt{padding-top:35px}
+#prompt h2{font-size:27px}
+#traffic{border-top:0;padding-top:28px}
+.labintro{border-top:2px solid var(--ink);padding-top:34px;margin-bottom:44px}
+.labintro h2{margin:0 0 12px}
+.chartcase{margin:20px 0 25px}
+.chartcase .actions{margin:12px 0 0}
+.chartcase .actions button{font-weight:600;display:inline-flex;align-items:center;color:var(--blue);gap:9px;min-height:40px}
+#latency h3:not(.lab h3){margin-top:30px}
+@media(max-width:1140px){
+ .hero{column-gap:3%;grid-template-columns:.82fr 1.18fr}
+ .dashboard{padding:18px}
+ .signals button{padding:14px 10px}
+ .signalQ{font-size:13px;gap:7px}
+ .signalQ b{font-size:16px}
+ .readout strong{font-size:22px}
+ .actions{gap:13px}
+ .promise{min-height:5.25em}
+}
+@media(max-width:950px){
+ .actions .primary{font-size:14px;gap:8px;padding:0 12px}
+ .hero .actions{font-size:14px}
+}
+@media(max-width:850px){
+ .hero{display:block;padding:24px 0 38px}
+ .hero h1{font-size:clamp(30px,6.3vw,44px);margin:10px 0}
+ .hero h1 br{display:none}
+ .hero .lead,.promise{max-width:100%;min-height:0}
+ .dashboard{margin-top:20px}
+ .hero .actions{margin-top:14px}
+ #picker{margin:15px 0 10px}
+ #drawer:not([hidden]){max-height:calc(100dvh - var(--head))}
+ .toc h4{font-size:13px}
+ .toc a{padding:9px 0}
+ .toc a+h4{margin-top:12px;padding-top:14px}
+}
+@media(max-width:580px){
+ .hero{padding:24px 0 30px}
+ .hero h1{font-size:clamp(24px,7.35vw,36px);margin:10px 0 9px}
+ .hero .lead{font-size:15px;line-height:1.65}
+ #picker{margin:12px 0 8px;align-self:start}
+ .promise{font-size:15px;line-height:1.65}
+ .hero .actions{margin-top:18px;gap:20px}
+ .dashboard{margin-top:15px;padding:12px 13px}
+ #boardTitle{font-size:16px}
+ #scenario button{padding:5px 9px;min-height:34px}
+ .delivery{margin:10px 0 12px;gap:8px;font-size:14px}
+ #deliveryRate{font-size:28px}
+ #deliveryCount{font-size:12px}
+ .signalQ{flex-direction:column;gap:2px;font-size:13px}
+ .signalQ b{font-size:16px}
+ .signals button{padding:11px 7px}
+ .signals button:nth-child(even){padding-left:12px}
+ .readout{margin-top:6px;gap:4px}
+ .readout strong{font-size:20px}
+ .readout small{font-size:12px}
+ .readout strong small{margin-left:3px}
+ .spark{height:29px}
+ #interpret{font-size:14px;margin:12px 0 6px}
+ .template .definition{grid-template-columns:1fr;gap:4px}
+ .template dt small{display:inline;margin-left:10px}
+ #typeTitle{line-height:1.55}
+ #layers button{line-height:1.35;font-size:13px;padding:6px 5px;text-wrap:balance}
+ #prompt h2{font-size:23px}
+ .chartcase{margin:18px 0}
+ .labintro{padding-top:26px;margin-bottom:32px}
+}
+@media(max-width:370px){
+ .readout strong{font-size:18px}
+ .signalQ{font-size:12px}
+ .signals button{padding-left:4px}
+ .signals button:nth-child(even){padding-left:8px}
+ .dashboard{padding-inline:10px}
+ .hero .actions{gap:14px}
+ #picker{display:flex;align-self:stretch}
+ #picker button{flex:1;padding-inline:4px}
+ .dashboard .meta{font-size:11px}
+}
+
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -301,7 +429,7 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
  <div class="wrap">
   <a class="brand" href="#top"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M1 17h7l5-13 7 24 5-16 3 5h7" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linejoin="round"/></svg>服务监控到底该看什么？</a>
   <div class="tools">
-   <nav class="quick" aria-label="快捷导航"><a href="#boards">看板结构</a><a href="#latency">动手实验</a><a href="#templates">接入模板</a><a href="#review">看板找茬</a></nav>
+   <nav class="quick" aria-label="快捷导航"><a href="#top">四个黄金指标</a><a href="#templates">选指标</a><a href="#boards">排查故障</a><a href="#review">看板自测</a><a href="#traffic">选读实验</a></nav>
    <label id="theme"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2a8 8 0 0 0 0 16Z" fill="currentColor"/></svg><span id="themeName">跟随系统</span><select id="colorMode" aria-label="页面主题"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
    <button id="menuBtn" aria-label="章节目录" aria-expanded="false" aria-controls="drawer"><svg width="21" height="21" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="1.7"/></svg></button>
   </div>
@@ -312,53 +440,166 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
 <main class="wrap" id="main">
  <div class="hero">
   <div>
-   <div class="eyebrow">线上推演　/　推荐接口</div>
-   <h1>平均耗时降了，<br><span>敢继续发版吗？</span></h1>
-   <p class="lead">14:00，推荐接口开始灰度。平均耗时从 <b>250&nbsp;ms</b> 降到 <b>178&nbsp;ms</b>。有人提议把全部流量切到新版。</p>
-   <div class="actions"><button class="primary" id="investigate" aria-controls="reveal">再看一眼失败率 <svg width="19" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 8h17m-7-6 7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button><a href="#latency">自己算一遍 ↓</a></div>
+   <div class="eyebrow">算法工程师的服务监控课</div>
+   <h1>一张看板，<br><span>四个黄金指标</span></h1>
+   <p class="lead">用户按时拿到结果了吗？用四张图判断哪里出了问题，再沿请求查原因。</p>
+   <div class="switch" id="picker" role="group" aria-label="选择要监控的服务"><button>同步接口</button><button>流式对话</button><button>异步任务</button></div>
+   <p class="promise" id="promise" aria-live="polite"></p>
   </div>
-  <figure class="chartcase" aria-label="推荐接口灰度组模拟数据">
-   <div class="row"><div class="switch" id="heroSwitch" role="group" aria-label="选择灰度指标"><button>平均耗时</button><button>失败率</button><button>成功 P95</button></div><span class="meta mono">13:30 – 14:30</span></div>
-   <div class="inline heroMetric" aria-live="polite"><span id="headline">178</span><span id="unit">ms</span><span class="delta" id="delta">↓ 28.8%</span></div>
-   <div class="row"><div class="meta" id="reading"></div><label class="compare"><input type="checkbox" id="compare">对照同期旧版</label></div>
-   <div id="incident" class="plot"></div>
-   <figcaption id="reveal" role="status" hidden></figcaption>
+  <figure class="dashboard" aria-label="四个黄金指标示例看板">
+   <div class="row"><b id="boardTitle"></b><div class="switch" id="scenario" role="group" aria-label="对照平时和故障时的指标"><button>平时</button><button>模拟故障</button></div></div>
+   <div class="delivery" aria-live="polite"><span>按时成功率</span><strong id="deliveryRate"></strong><span class="mono" id="deliveryCount"></span></div>
+   <div class="signals" id="signals" role="group" aria-label="点选一个指标查看解释">
+    <button><span class="signalQ"><b>流量</b>来了多少？</span></button>
+    <button><span class="signalQ"><b>错误</b>出了多少错？</span></button>
+    <button><span class="signalQ"><b>延迟</b>等了多久？</span></button>
+    <button><span class="signalQ"><b>饱和度</b>还撑得住吗？</span></button>
+   </div>
+   <figcaption id="interpret" aria-live="polite"></figcaption>
+   <div class="row meta"><span>模拟数据 · 每点 1 分钟</span><span>点指标看解释</span></div>
   </figure>
+  <div class="actions"><a class="primary" href="#templates">给自己的服务选指标 <svg width="19" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 8h17m-7-6 7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></a><a id="follow" href="#boards">看一次排障 ↓</a></div>
  </div>
  <div class="book">
-  <aside><h4>阅读目录</h4><nav class="toc" id="toc" aria-label="阅读目录">
-   <a href="#boards"><span>01</span>看板怎么排</a>
-   <a href="#traffic"><span>02</span>流量与三个零</a>
-   <a href="#latency"><span>03</span>延迟与 SLO</a>
-   <a href="#errors"><span>04</span>错误与降级</a>
-   <a href="#capacity"><span>05</span>并发与积压</a>
-   <a href="#trace"><span>06</span>追一条请求</a>
-   <a href="#templates"><span>07</span>三类接入模板</a>
-   <a href="#review"><span>08</span>看板找茬与告警</a>
-   <a href="#prompt"><span>09</span>带走提示词</a>
-  </nav><a class="return" href="#top">回到发版现场 ↑</a></aside>
+  <aside><nav class="toc" id="toc" aria-label="阅读目录">
+   <h4>必读 · 搭一张看板</h4>
+   <a href="#templates"><span>01</span>选指标</a>
+   <a href="#boards"><span>02</span>查原因，定告警</a>
+   <a href="#review"><span>03</span>看板找茬</a>
+   <a href="#prompt"><span>↓</span>埋点与审查工具</a>
+   <h4>选读 · 五个实验</h4>
+   <a href="#traffic"><span>A</span>流量与三个零</a>
+   <a href="#errors"><span>B</span>错误与降级</a>
+   <a href="#latency"><span>C</span>延迟与平均值</a>
+   <a href="#capacity"><span>D</span>饱和度与积压</a>
+   <a href="#trace"><span>E</span>追一条慢请求</a>
+  </nav><a class="return" href="#top">回到示例看板 ↑</a></aside>
   <article>
-   <section id="boards">
-    <div class="num">01</div>
-    <h2>值班的人，第一眼该看什么？</h2>
-    <p>凌晨两点，用户点开推荐页，一直等不到结果。就算新模型的离线得分创了纪录，值班的人也得先知道多少人拿到了推荐、等了多久。</p>
-    <div class="split boards">
-     <div><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M2 28V3m0 25h33M5 20h7l4-12 5 15 4-9h9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg><h3>服务监控</h3><p>有没有按时交付？看请求量、超时率、按时成功率和剩余容量。按版本切开，决定是否暂停灰度。</p></div>
-     <div><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M2 28V3m0 25h33M8 23V14m8 9V5m8 18V9m8 14v-4" stroke="currentColor" stroke-width="2.5" fill="none"/></svg><h3>算法效果看板</h3><p>推荐得准吗？按实验组看点击率、相关性和覆盖率。等反馈收齐，再决定新模型是否值得保留。</p></div>
+   <section id="templates">
+    <div class="num">01　选指标</div>
+    <h2>给自己的服务画第一张看板</h2>
+    <p>先和调用方约好，交付什么、多久交付、哪些请求算在内。看板最上面放<b>按时成功率</b>，用按时交付的有效请求数除以全部有效请求数。下面放四张图。</p>
+    <div class="lab template">
+     <div class="switch" id="types" role="group" aria-label="选择看板模板"><button>同步接口</button><button>流式对话</button><button>异步任务</button></div>
+     <h3 id="typeTitle"></h3>
+     <div aria-live="polite" id="typeBody"></div>
+     <details id="measure">
+      <summary id="measureTitle">展开计时示意图</summary>
+      <div id="timeline" class="diagram"></div>
+      <div id="outage" hidden>
+       <button class="minor accent" id="down">模拟所有 Worker 宕机 5 分钟</button>
+       <div class="split stats" aria-live="polite">
+        <div>执行耗时 P95<span class="value good">2.4 s</span><small id="fresh"></small></div>
+        <div>最老等待年龄<span class="value" id="age"></span><small id="workerState"></small></div>
+       </div>
+      </div>
+      <p id="typeNote" class="small"></p>
+     </details>
     </div>
-    <p>两张看板用版本和时间互相跳转。返回空列表如果违反接口约定，就算服务失败。列表按约定返回、内容却不合口味，去效果看板追。</p>
-    <h3>症状放上面，原因往下查</h3>
+    <p class="small">P95 怎么读？把 100 次成功请求按耗时从短到长排，第 95 个就是成功 P95。没拿到结果的人不在这里，所以旁边要放失败率。</p>
+    <h3>再往下放什么？</h3>
+    <p id="dependency"></p>
+    <p class="small">服务监控管交付，算法效果另看。比如约好要给有效推荐却返回空列表，记一次服务失败。列表按约定返回，用户却不想点，去效果看板查点击率和相关性。</p>
+   </section>
+   <section id="boards">
+    <div class="num">02　查原因，定告警</div>
+    <h2>哪张图先变了？下一步查哪里？</h2>
+    <p>先确认监控还在采集、入口还有流量。再按版本和时间圈出受影响的请求。沿着这些请求往下查，直到找到能验证的原因。</p>
+    <div class="row drillHeader"><b id="drillTitle"></b><a href="#top" id="backToFault" class="accent small">对照故障看板 ↑</a></div>
     <div class="levels">
      <div id="layers" role="group" aria-label="选择排查层级">
-      <button><small>01</small>入口症状</button><button><small>02</small>服务内部</button><button><small>03</small>资源与依赖</button>
+      <button><small>01</small>用户遇到了什么</button><button><small>02</small>哪一步异常</button><button><small>03</small>怎么验证和处理</button>
      </div>
      <div aria-live="polite"><div class="row"><b id="phenomenon"></b><strong class="mono" id="evidence"></strong></div><p id="clue"></p></div>
      <button id="deeper" class="accent"></button>
     </div>
-    <div class="trio"><div><b>指标 · Metrics</b>看每分钟多少请求超时，判断影响范围。</div><div><b>追踪 · Trace</b>沿同一条请求的时间轴，找出它在哪一步卡住。</div><div><b>日志 · Logs</b>用追踪 ID 找到那次调用的错误码和重试细节。</div></div>
+    <p>用<b>指标</b>估计影响范围。挑一条异常请求，沿<b>调用链 Trace</b> 找到出问题的步骤。再用同一个请求 ID 查<b>日志</b>，核对错误码和重试记录。</p>
+    <h3>什么时候该叫醒值班人？</h3>
+    <p>用户持续拿不到结果，值班人能马上止损，就打电话。备用模型还撑得住，但降级率突然升高，先通知负责人去查。容量在逐周收紧，就安排在下次高峰前扩容。</p>
+    <details><summary>展开一组告警规则和处理动作</summary>
+    <p>示例数字只用于演练。接入时按服务目标、流量和历史波动校准。</p>
+    <dl>
+     <div class="definition"><dt><b class="danger">立刻电话</b></dt><dd>例如，核心接口最近 5 分钟至少有 500 次有效请求，按时成功率低于 90%，持续 3 分钟。值班人先核对灰度范围，暂停放量，必要时回滚。入口完全无流量也要靠独立探测发现。</dd></div>
+     <div class="definition"><dt><b>发给值班群</b></dt><dd>交付仍达标，但降级率持续超预期、采集断联、拒绝或主动取消突增。指定负责人核查，结合外部探测确认影响再升级。</dd></div>
+     <div class="definition"><dt><b>工作日处理</b></dt><dd>一周内高峰剩余容量逐日缩小。建扩容任务，写清负责人和下次高峰前的验证时间。</dd></div>
+    </dl>
+    <p style="margin-top:18px">同一次故障按服务和版本合并通知。每条告警附影响范围、看板和处理步骤，恢复后发一条解除通知。用历史故障回放，看看它何时响、何时停。</p>
+    </details>
+   </section>
+   <section id="review">
+    <div class="num">03　看板自测</div>
+    <h2>给这张看板找找茬</h2>
+    <p>一个文档解析服务刚交接给你。下面五项里，四项需要追问口径，一项已经说清了。选出四处隐患，再核对答案。</p>
+    <div class="lab">
+     <div class="row"><h3>文档解析 · 值班概览</h3><span class="meta">最近 15 分钟 · 每分钟采样</span></div>
+     <div class="faults" id="faults" role="group" aria-label="选出四处隐患"></div>
+     <div class="row reviewTools"><span class="small" id="found" role="status"></span><button id="check" class="minor">核对答案</button></div>
+     <div class="result" id="critique" aria-live="polite" hidden></div>
+    </div>
+    <p class="note"><b>轮到你的服务。</b>写下交付时限，给四张图各起一个名字。再挑一次故障，讲清哪张图会先变、下一步查什么、谁来处理。</p>
+   </section>
+   <section id="prompt">
+    <h2>回去改看板时用</h2>
+    <details>
+     <summary id="promptTitle">让 AI 对照代码审查这张看板</summary>
+    <p>提示词跟随你在第 1 节选的服务。手动编辑后会保留你的文字。先补齐方括号里的约定，再让 AI 对照埋点查漏。提交前去掉真实请求、凭证和内部地址。</p>
+    <label for="promptText" class="small" style="display:block;margin-top:20px">可直接编辑，修改后保留你的版本</label>
+    <textarea id="promptText" rows="11" spellcheck="false"></textarea>
+    <div class="row"><button id="copy" class="primary">复制提示词</button><span id="copyState" role="status" class="small"></span></div>
+    </details>
+    <details>
+     <summary>同步接口的 Python 埋点与 PromQL 示例</summary>
+     <p class="small">这里用 prometheus_client 测服务端耗时。请求进入时读单调时钟，写出响应或异常结束时统一调用 finish 一次。要知道用户等了多久，还得在调用方计时。示例假定已有抓取端点，使用经典直方图。</p>
+<pre>from time import perf_counter
+from prometheus_client import Histogram
+
+latency = Histogram(
+    "api_duration_seconds", "Time at API boundary",
+    ["route", "outcome", "fallback", "biz_code"],
+    buckets=(.01, .05, .1, .15, .2, .3, .4, .5, 1, 2, 5)
+)
+
+def finish(start, outcome, used_backup, code):
+    if outcome not in {"ok", "error", "biz_reject", "canceled"}:
+        outcome = "error"
+    if code not in {"ok", "invalid", "timeout", "other"}:
+        code = "other"
+        outcome = "error"
+    latency.labels(
+        "/recommend", outcome,
+        "yes" if used_backup else "no", code
+    ).observe(perf_counter() - start)
+
+# start = perf_counter()  # 请求进入
+# finish(start, "ok", True, "ok")  # 备用模型救回</pre>
+     <p>所有实例都在目标 0.5 秒处设置桶边界，分桶保持一致。大模型接口按实际超时再加 60 秒、120 秒等边界。如果 P99 落进 <code>+Inf</code> 桶，查询只会返回最大的有限桶边界。标签限定枚举和路由模板，禁止把用户 ID、请求 ID、原始 URL、提示词或报错全文做成标签，它们会制造大量时间序列。</p>
+     <h3>最近 5 分钟，成功请求的 P95 秒数</h3>
+<pre>histogram_quantile(
+  0.95,
+  sum by (le) (
+    rate(api_duration_seconds_bucket{
+      route="/recommend",outcome="ok"
+    }[5m])
+  )
+)</pre>
+     <p>先算各实例桶速率，用 <code>sum by (le)</code> 合并同边界的桶，再估算分位数。直接平均实例 P95 会算错。要按路由拆开，就保留 <code>le, route</code> 两个标签。</p>
+     <h3>服务端在 500 ms 内成功写出的有效请求占比</h3>
+<pre>sum(rate(api_duration_seconds_bucket{
+  route="/recommend",outcome="ok",le="0.5"
+}[5m]))
+/
+sum(rate(api_duration_seconds_count{
+  route="/recommend",outcome=~"ok|error"
+}[5m]))</pre>
+     <p>这是短窗口观察值。统计整月用同一口径汇总整个窗口的增量。上线前预初始化已知标签组合，避免全失败时缺少成功序列。采集不全或分母为零时单独标记状态。</p>
+    </details>
+    <div class="actions"><a class="accent" href="#top">回看四个黄金指标 ↑</a><a href="#traffic">挑一个实验做 ↓</a></div>
    </section>
    <section id="traffic">
-    <div class="num">02</div>
+    <div class="labintro"><h2>选读 · 五个监控实验</h2>
+     <p>碰到某张图解释不通，就挑对应的实验。<a class="accent" href="#trafficLab">流量</a>、<a class="accent" href="#errors">错误</a>、<a class="accent" href="#latency">延迟</a>、<a class="accent" href="#capacity">饱和度</a>各有一题。要定位某一次慢请求，直接去看 <a class="accent" href="#trace">Trace</a>。</p>
+    </div>
+    <div class="num" id="trafficLab">实验 A　流量</div>
     <h2>错误数为零，服务就好吗？</h2>
     <p>先核对采集，再看有没有请求。试着切换下面三种情况。再打开补零开关，看看哪一种故障会被掩盖。</p>
     <div class="lab">
@@ -382,10 +623,42 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
     </figure>
     <p>短窗口找变化起点，长窗口认周期。发版标记只说明先后顺序。把同时段、同地区、相似输入长度的新旧版本并排看，再判断变化是否跟版本有关。</p>
    </section>
+   <section id="errors">
+    <div class="num">实验 B　错误</div>
+    <h2>主模型超时，备用模型救回来了</h2>
+    <p>这次调用算成功还是失败？先确定对谁记账。入口每个请求只记一次最终结果，下游每次尝试各记一次，另外记录这次请求有没有走过降级路径。</p>
+    <div class="lab">
+     <h3>换一条请求，看看怎么记</h3>
+     <div id="cases" role="group" aria-label="选择请求场景" class="choice"><button>正常返回</button><button>降级救回</button><button>两路都失败</button><button>业务拒绝</button><button>主动取消</button></div>
+     <div id="route" class="diagram"></div>
+     <div aria-live="polite"><div class="kpis stats" id="ledger"><div>可用率分子<span class="value"></span></div><div>可用率分母<span class="value"></span></div><div>降级计数<span class="value"></span></div></div><div class="tokens" id="labels"></div><p id="account" class="result"></p></div>
+    </div>
+    <dl>
+     <div class="definition"><dt><code>outcome</code></dt><dd>最终结果。满足最低交付约定记 <code>ok</code>，超时、系统拒绝、无效输出记 <code>error</code>。业务拒绝和主动取消另列。</dd></div>
+     <div class="definition"><dt><code>fallback</code></dt><dd>是否尝试降级。备用路径也可能失败，所以 <code>yes</code> 能和两种最终结果同时出现。</dd></div>
+     <div class="definition"><dt><code>dep</code></dt><dd>每次依赖调用的结果。按主备角色分别记 <code>ok</code>、<code>timeout</code>、<code>error</code>。重试增加调用数，不增加入口请求数。</dd></div>
+    </dl>
+    <h3>先写清分母，再谈几个九</h3>
+    <div class="note"><b>有效成功率，也就是本例的可用率</b><br><code>ok ÷ (ok + error)</code>。分母为零时显示「无有效请求」。</div>
+    <p>按约定拒绝不支持的输入记 <code>biz_reject</code>。实时识别时用户换了新图，主动撤回旧请求记 <code>canceled</code>。这两类单列，排除在上述分母和夜间电话规则外，突增时发消息排查。服务拖到客户端超时要记失败，别让它混进主动取消。</p>
+    <p>老接口一律返回 HTTP 200？在响应出口解析业务码，用白名单归成 <code>biz_code=ok|invalid|timeout|other</code> 等有限标签，再按约定映射到最终结果。未知码和解析失败按错误处理，原始详情留在脱敏日志。</p>
+    <h3>降级值得做，也值得盯</h3>
+    <p>主模型超时后，备用模型能及时交付合格结果，就有保留价值。上线前先约好降级率的正常范围，例如有效请求中走过降级的比例应低于 2%。连续 10 分钟超过 5% 就查主模型与配额。发布当下、次日和下个高峰都复查，另看降级组的效果损失。</p>
+   </section>
    <section id="latency">
-    <div class="num">03</div>
-    <h2>快速失败能把均值拉低多少？</h2>
-    <p>回到开头。固定 1,000 次有效请求，基线全部成功。每个耗时组都拿出相同比例，改成失败。先保持成功分布不变，切换失败耗时，再试着增加慢请求。</p>
+    <div class="num">实验 C　延迟</div>
+    <h2>平均耗时降了，敢继续发版吗？</h2>
+    <p>14:00，推荐接口开始灰度。平均耗时从 250 ms 降到 178 ms。有人提议把全部流量切到新版。切换指标，看看你会怎么决定。</p>
+  <figure class="chartcase" aria-label="推荐接口灰度组模拟数据">
+   <div class="row"><div class="switch" id="heroSwitch" role="group" aria-label="选择灰度指标"><button>平均耗时</button><button>失败率</button><button>成功 P95</button></div><span class="meta mono">13:30 至 14:30</span></div>
+   <div class="inline heroMetric" aria-live="polite"><span id="headline">178</span><span id="unit">ms</span><span class="delta" id="delta">↓ 28.8%</span></div>
+   <div class="row"><div class="meta" id="reading"></div><label class="compare"><input type="checkbox" id="compare">对照同期旧版</label></div>
+   <div id="incident" class="plot"></div>
+   <div class="actions"><button id="investigate" aria-controls="reveal">再看一眼失败率 <svg width="19" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 8h17m-7-6 7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button></div>
+   <figcaption id="reveal" role="status" hidden></figcaption>
+  </figure>
+    <h3>快速失败能把均值拉低多少？</h3>
+    <p>拿 14:30 这批请求算一遍。固定 1,000 次有效请求，基线全部成功。每个耗时组都拿出相同比例，改成失败。先保持成功分布不变，切换失败耗时，再试着增加慢请求。</p>
     <figure class="lab">
      <div class="row"><h3>耗时分布 · 请求数</h3><button id="baseline" class="minor">恢复发版前</button></div>
      <div class="switch" id="failureMode" role="group" aria-label="失败耗时"><button>10 ms 快速失败</button><button>3,000 ms 超时失败</button></div>
@@ -409,34 +682,12 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
      <figcaption>点任意柱子看明细。横轴是毫秒，按结果分列，柱间距离不代表时差。提高慢请求占比，会把一部分 200 ms 的成功请求移到慢组。</figcaption>
     </figure>
     <p>把成功请求按耗时从小到大排，取第 ⌈0.95 × 成功数⌉ 个，就是这里的 P95。慢请求占比超过 5% 时，P95 才会落进慢组。默认把最慢的 2% 拖到 5 秒，P95 仍是 400 ms。要看这批人等了多久，再查 P99 和超时样本。</p>
-    <h3>把“快”写成一个能核验的承诺</h3>
+    <h3>把「快」写成一个能核验的承诺</h3>
     <p>示例服务目标 SLO 是滚动 30 天内，至少 97% 的有效请求在 500 ms 内成功。<strong>按时成功率 = 用时 ≤ 500 ms 的成功数 ÷ 全部有效请求数。</strong>快速失败和迟到的成功都会消耗预算。</p>
     <p>成功 P95 只回答拿到结果的人等了多久。把有效成功率、按时成功率放在它旁边，单独画失败耗时。上面的 1,000 次只是一批样本，整月是否达标要按全窗口的计数重算。</p>
    </section>
-   <section id="errors">
-    <div class="num">04</div>
-    <h2>主模型超时，备用模型救回来了</h2>
-    <p>这次调用算成功还是失败？先确定对谁记账。入口每个请求只记一次最终结果，下游每次尝试各记一次，另外记录这次请求有没有走过降级路径。</p>
-    <div class="lab">
-     <h3>换一条请求，看看怎么记</h3>
-     <div id="cases" role="group" aria-label="选择请求场景" class="choice"><button>正常返回</button><button>降级救回</button><button>两路都失败</button><button>业务拒绝</button><button>主动取消</button></div>
-     <div id="route" class="diagram"></div>
-     <div aria-live="polite"><div class="kpis stats" id="ledger"><div>可用率分子<span class="value"></span></div><div>可用率分母<span class="value"></span></div><div>降级计数<span class="value"></span></div></div><div class="tokens" id="labels"></div><p id="account" class="result"></p></div>
-    </div>
-    <dl>
-     <div class="definition"><dt><code>outcome</code></dt><dd>最终结果。满足最低交付约定记 <code>ok</code>，超时、系统拒绝、无效输出记 <code>error</code>。业务拒绝和主动取消另列。</dd></div>
-     <div class="definition"><dt><code>fallback</code></dt><dd>是否尝试降级。备用路径也可能失败，所以 <code>yes</code> 能和两种最终结果同时出现。</dd></div>
-     <div class="definition"><dt><code>dep</code></dt><dd>每次依赖调用的结果。按主备角色分别记 <code>ok</code>、<code>timeout</code>、<code>error</code>。重试增加调用数，不增加入口请求数。</dd></div>
-    </dl>
-    <h3>先写清分母，再谈几个九</h3>
-    <div class="note"><b>有效成功率，也就是本例的可用率</b><br><code>ok ÷ (ok + error)</code>。分母为零时显示“无有效请求”。</div>
-    <p>按约定拒绝不支持的输入记 <code>biz_reject</code>。实时识别时用户换了新图，主动撤回旧请求记 <code>canceled</code>。这两类单列，排除在上述分母和夜间电话规则外，突增时发消息排查。服务拖到客户端超时要记失败，别让它混进主动取消。</p>
-    <p>老接口一律返回 HTTP 200？在响应出口解析业务码，用白名单归成 <code>biz_code=ok|invalid|timeout|other</code> 等有限标签，再按约定映射到最终结果。未知码和解析失败按错误处理，原始详情留在脱敏日志。</p>
-    <h3>降级值得做，也值得盯</h3>
-    <p>主模型超时后，备用模型能及时交付合格结果，就有保留价值。上线前先约好降级率的正常范围，例如有效请求中走过降级的比例应低于 2%。连续 10 分钟超过 5% 就查主模型与配额。发布当下、次日和下个高峰都复查，另看降级组的效果损失。</p>
-   </section>
    <section id="capacity">
-    <div class="num">05</div>
+    <div class="num">实验 D　饱和度</div>
     <h2>流量没涨，怎么就排起队了？</h2>
     <p>识别服务最多同时请求模型 40 次。每秒进来 100 个请求，模型从 200 ms 变慢到 600 ms。先别加机器，算一下要多少个并发位才接得住。</p>
     <div class="lab">
@@ -456,10 +707,10 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
     </div>
     <p>Little 定律说，稳定系统里的平均在途量等于平均吞吐率乘平均停留时间。只看执行阶段，想稳稳接住所有来流，<b>所需平均并发 = 目标 QPS × 平均占用秒数</b>。把等待也算进去，就得用含排队的总时间。</p>
     <p>超过上限后，队列持续增长，不能把整个系统当作稳态。此时用<b>处理上限 = 40 ÷ 平均占用秒数</b>，再算<b>新增积压 ≈ max(0, 到达速率 − 处理上限) × 持续秒数</b>。</p>
-    <p>等远端模型回包时，连接和并发位还被占着，本地 CPU 却可以很闲。网络等待不能靠 CPU 的 iowait 判断；Python 服务在多核容器里，单核 GIL 或事件循环打满时总 CPU 也可能只显示 25%。看连接池等待、在途请求和剩余配额。排队引发超时，重试又带来更多流量，可能拖垮整个服务。先限制重试、控制准入，再评估扩容。</p>
+    <p>等远端模型回包时，连接和并发位还被占着，本地 CPU 却可以很闲。只看 CPU 的 iowait 很难判断网络等待。比如一个 Python 事件循环用满了一个核，在四核容器里总 CPU 可能只有 25%。看连接池等待、在途请求和剩余配额。排队引发超时，重试又带来更多流量，可能拖垮整个服务。先限制重试、控制准入，再评估扩容。</p>
    </section>
    <section id="trace">
-    <div class="num">06</div>
+    <div class="num">实验 E　定位慢请求</div>
     <h2>用户等了整整一秒，时间去哪了？</h2>
     <p>三个现场，调用方都等了 1,000 ms。每张图只画同一次请求，时钟已经对齐。先找出解释不了的那段时间。</p>
     <figure class="lab">
@@ -476,97 +727,7 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
     </figure>
     <p>同一条请求里，串行且不重叠的阶段可以相加。并行阶段看关键路径，父阶段已经包含的子调用别重复算。网关外的时间还可能包含客户端调度、建连和传输，不能统称网络延迟。</p>
     <div class="note warn"><b>两条独立的 P95 不能相减。</b>调用方排在第 95 位的请求，可能在服务端只排第 20 位。想知道差值的 P95，要先按请求配对求差，再对这些差值取分位数。</div>
-   </section>
-   <section id="templates">
-    <div class="num">07</div>
-    <h2>你的服务，什么时候才算交付？</h2>
-    <p>同步接口返回结果，流式助手先吐出一个字，异步任务可能几分钟后才交付。选一种服务，看看延迟、流量、错误和饱和度各该量什么。</p>
-    <div class="lab">
-     <div class="switch" id="types" role="group" aria-label="服务类型"><button>同步 API</button><button>流式 Agent</button><button>异步队列</button></div>
-     <h3 id="typeTitle"></h3>
-     <div id="timeline" class="diagram"></div>
-     <div id="outage" hidden>
-      <button class="minor accent" id="down">模拟所有 Worker 宕机 5 分钟</button>
-      <div class="split stats" aria-live="polite">
-       <div>执行耗时 P95<span class="value good">2.4 s</span><small id="fresh"></small></div>
-       <div>最老等待年龄<span class="value" id="age"></span><small id="workerState"></small></div>
-      </div>
-     </div>
-     <div aria-live="polite" id="typeBody"></div>
-    </div>
-    <details>
-     <summary>最小 Python 埋点与 PromQL 示例</summary>
-     <p class="small">同步推荐接口，使用 prometheus_client。入口记录单调时钟，响应或异常结束时统一调用 finish 一次。示例假定已有抓取端点，使用经典直方图。</p>
-<pre>from time import perf_counter
-from prometheus_client import Histogram
-
-latency = Histogram(
-    "api_duration_seconds", "Time at API boundary",
-    ["route", "outcome", "fallback", "biz_code"],
-    buckets=(.01, .05, .1, .15, .2, .3, .4, .5, 1, 2, 5)
-)
-
-def finish(start, outcome, used_backup, code):
-    if outcome not in {"ok", "error", "biz_reject", "canceled"}:
-        outcome = "error"
-    if code not in {"ok", "invalid", "timeout", "other"}:
-        code = "other"
-        outcome = "error"
-    latency.labels(
-        "/recommend", outcome,
-        "yes" if used_backup else "no", code
-    ).observe(perf_counter() - start)
-
-# start = perf_counter()  # 请求进入
-# finish(start, "ok", True, "ok")  # 备用模型救回</pre>
-     <p>分桶在目标 0.5 秒处留一条精确边界，所有实例使用相同桶；若监控大模型等长耗时接口，需自定义覆盖至 60–120 秒的桶（默认最大桶只到 10 秒，超时全进 <code>+Inf</code> 会让 P99 卡在 10 秒）。标签限定枚举和路由模板，禁止把用户 ID、请求 ID、原始 URL、提示词或报错全文做成标签，它们会制造大量时间序列。</p>
-     <h3>最近 5 分钟，成功请求的 P95 秒数</h3>
-<pre>histogram_quantile(
-  0.95,
-  sum by (le) (
-    rate(api_duration_seconds_bucket{
-      route="/recommend",outcome="ok"
-    }[5m])
-  )
-)</pre>
-     <p>先算各实例桶速率，用 <code>sum by (le)</code> 合并同边界的桶，再估算分位数。直接平均实例 P95 会算错。要按路由拆开，就保留 <code>le, route</code> 两个标签。</p>
-     <h3>500 ms 内成功的有效请求占比</h3>
-<pre>sum(rate(api_duration_seconds_bucket{
-  route="/recommend",outcome="ok",le="0.5"
-}[5m]))
-/
-sum(rate(api_duration_seconds_count{
-  route="/recommend",outcome=~"ok|error"
-}[5m]))</pre>
-     <p>这是短窗口观察值。统计整月用同一口径汇总整个窗口的增量。上线前预初始化已知标签组合，避免全失败时缺少成功序列。采集不全或分母为零时单独标记状态。</p>
-    </details>
-   </section>
-   <section id="review">
-    <div class="num">08</div>
-    <h2>给这张看板找找茬</h2>
-    <p>一个文档解析服务刚交接给你。下面五项里，四项需要追问口径，一项已经说清了。选出四处隐患，再核对答案。</p>
-    <div class="lab">
-     <div class="row"><h3>文档解析 · 值班概览</h3><span class="meta">最近 15 分钟 · 每分钟采样</span></div>
-     <div class="faults" id="faults" role="group" aria-label="选出四处隐患"></div>
-     <div class="row reviewTools"><span class="small" id="found" role="status"></span><button id="check" class="minor">核对答案</button></div>
-     <div class="result" id="critique" aria-live="polite" hidden></div>
-    </div>
-    <h3>哪种告警值得半夜打电话？</h3>
-    <p>按影响和处理时限分级。下面的阈值用于演练，接入时要按服务目标、流量和历史波动校准。</p>
-    <dl>
-     <div class="definition"><dt><b class="danger">立刻电话</b></dt><dd>核心接口最近 5 分钟至少有 500 次有效请求，按时成功率低于 90%，持续 3 分钟。值班人先核对灰度范围，暂停放量，必要时回滚。入口完全无流量也要靠独立探测发现。</dd></div>
-     <div class="definition"><dt><b>发给值班群</b></dt><dd>交付仍达标，但降级率持续超预期、采集断联、拒绝或主动取消突增。指定负责人核查，结合外部探测确认影响再升级。</dd></div>
-     <div class="definition"><dt><b>工作日处理</b></dt><dd>一周内高峰剩余容量逐日缩小。建扩容任务，写清负责人和下次高峰前的验证时间。</dd></div>
-    </dl>
-    <p style="margin-top:18px">同一次故障按服务和版本合并通知。每条告警附影响范围、看板和处理步骤，恢复后发一条解除通知。用历史故障回放，看看它何时响、何时停。</p>
-   </section>
-   <section id="prompt">
-    <div class="num">09</div>
-    <h2>请 AI 审一遍自己的看板</h2>
-    <p>提示词会带上你在接入模板里选的服务类型。先补齐方括号里的约定，再让 AI 对照埋点查漏。提交前去掉真实请求、凭证和内部地址。</p>
-    <label for="promptText" class="small" style="display:block;margin-top:20px">可直接编辑，修改后保留你的版本</label>
-    <textarea id="promptText" rows="11" spellcheck="false"></textarea>
-    <div class="row"><button id="copy" class="primary">复制提示词</button><span id="copyState" role="status" class="small"></span></div>
+    <div class="actions"><a class="accent" href="#top">回到示例看板 ↑</a><a href="#prompt">查看埋点和审查工具 ↑</a></div>
    </section>
   </article>
  </div>
@@ -600,11 +761,12 @@ const chapters=all('article section'), links=all('.toc a');
 function progress(){
  const max=document.documentElement.scrollHeight-innerHeight;
  $('progress').style.transform='scaleX('+Math.min(1,Math.max(0,scrollY/Math.max(1,max)))+')';
- const current=scrollY>=max-2?chapters.at(-1):chapters.filter(el=>el.getBoundingClientRect().top<innerHeight*.34).at(-1)||chapters[0];
- links.forEach(a=>{if(a.hash==='#'+current.id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+ const current=scrollY>=max-2?chapters.at(-1):chapters.filter(el=>el.getBoundingClientRect().top<Math.max(145,innerHeight*.34)).at(-1);
+ links.forEach(a=>{if(current&&a.hash==='#'+current.id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
 }
 addEventListener('scroll',progress,{passive:true});
 addEventListener('resize',progress);
+document.addEventListener('toggle',progress,true);
 function group(id,action,initial=0){
  const buttons=all('button',$(id));
  const choose=i=>{
@@ -708,15 +870,117 @@ function scrubChart(box,get,set,last){
 scrubChart(incident,()=>point,n=>{point=n;showIncident()},()=>60);
 incident.onpointerleave=e=>{if(e.pointerType==='mouse'){point=60;showIncident()}};
 
-let level=0;
+// In the overview each sample is one cohort of arrivals. Read delivery only after its deadline.
+const services=[
+ {
+  name:'推荐接口',unit:'次',promise:'发出请求后，<b>500 毫秒内</b>收到完整有效的推荐列表，就算按时交付。',
+  timely:[980,686],total:1000,
+  summary:['1,000 次都成功了，其中 20 次晚到。点「模拟故障」，看看哪一项变了。','300 次失败，另有 14 次晚到。成功 P95 仍是 400 ms，灰度放量却得先停。'],
+  signals:[
+   ['有效请求','次/分',[875,940,916,1020,947,1052,950,987,1035,973,1020,1000],null,'每分钟有多少次有效请求进入服务？这里每分钟约 1,000 次，下游重试不增加入口请求数。'],
+   ['失败率','%',[0,0,0,0,0,0,0,0,0,0,0,0],[2,11,19,28,31,30],'调用方没有拿到有效列表就记一次失败。成功但超过 500 ms 的请求另算迟到。'],
+   ['成功 P95','ms',[355,398,370,418,395,405,380,397,419,405,392,400],null,'成功请求中至少 95% 用时不超过 400 ms。失败的请求都没进这张图，所以还要看错误。'],
+   ['峰值并发','/ 40',[9,12,11,10,15,13,10,11,14,12,10,12],[12,10,9,8,10,9],'本例最多同时处理 40 次请求。把并发峰值和上限画在一起，才知道还剩多少余量。']
+  ],
+  alarm:[1],title:'推荐接口 · 500 毫秒内收到有效列表',
+  axes:['每分钟收到多少有效请求？按版本分开看，下游重试另计。','超时、系统拒绝、无效列表算失败。备用模型救回的请求另记降级。','从调用方发出请求算到收到完整响应。画成功 P95，失败耗时单列。','在用并发位和上限画在一起，再看连接池等待时间。'],
+  note:'服务端写完响应，调用方可能还没收到。用同一个追踪 ID 对照两端计时。图中分母取同一分钟发起的有效请求，按请求统计最终结果。按约定拒绝的输入和主动撤回单列。由服务拖慢导致的超时仍算失败。',
+  dependency:'读特征、调主模型、必要时切到备用模型。给每一步记耗时和失败次数。再画一条<b>降级率</b>，看多少请求走了备用路径。即使入口次次成功，也能发现主模型已经停了。',
+  measure:'从哪里开始计时？对照调用方和服务端',
+  drill:[
+   ['新版按时成功率下降','98% → 68.6%','每分钟仍有 1,000 次有效请求，成功 P95 也没变。新版每分钟却有 300 次失败，同期旧版正常。先暂停放量。'],
+   ['失败请求都在校验时退出','10 ms','抽一条失败请求看调用链。入口校验后立刻返回错误，还没调用模型。核对请求内容与新旧版本的校验规则。'],
+   ['新版误拒了符合约定的输入','300 次误拒','用同一批脱敏输入回放，新版把可选字段当成必填，旧版能通过。这批请求要算系统失败。回滚校验改动，再看失败率和按时成功率是否恢复。']
+  ]
+ },{
+  name:'流式对话',unit:'轮',promise:'用户发出问题后，<b>2 秒内</b>看到第一个有效字，且回答正常结束，才算达标。',
+  timely:[99,69],total:100,
+  summary:['100 轮都正常结束，只有 1 轮首字迟到。点「模拟故障」看看。','没有报错，但有 31 轮等了两秒还没看到第一个字。先对比服务端写出和客户端收到的时间。'],
+  signals:[
+   ['新对话','轮/分',[84,90,86,99,93,101,96,98,94,105,98,100],null,'按提问计数。一次回答可能返回几百个片段，仍然只算一轮。这里不含用户主动停止的会话。'],
+   ['失败或中断率','%',[0,0,0,0,0,0,0,0,0,0,0,0],null,'首字前失败、输出中断、缺失结束事件都要统计。首字迟到但回答正常结束，只影响按时成功率。'],
+   ['首字 P95','秒',[1,1.2,1.1,1.2,1.3,1.1,1.4,1.2,1.1,1.3,1.1,1.2],[1.7,2.9,3.8,4.3,4.7,4.6],'从客户端发起到收到第一段有效内容。建连、空包和心跳都不算首字。'],
+   ['峰值会话数','/ 50',[12,15,17,12,16,14,19,21,14,16,17,18],[17,19,20,21,20,22],'同时在答的会话数和 50 个会话的上限对照。另查每分钟还剩多少模型额度。']
+  ],
+  alarm:[2],title:'流式对话 · 2 秒内出首字，回答正常结束',
+  axes:['每分钟新发起多少轮？另看每秒共输出多少个 token。','分开统计首字前失败、输出中断和缺结束事件。用户主动停止单列。','从发出问题到首个有效内容，记录首字 P95。再看相邻片段间隔和整轮耗时。','同时在答的会话数对照并发上限，再看模型额度、限流和每轮调用步数。'],
+  note:'首字时间常写作 TTFT，不计心跳和空事件。若服务端已写出，客户端却成批收到，检查代理缓冲。单轮输出速度可以用首字后的 token 数除以首字到末字的秒数，排除没有有效间隔的样本。全站吞吐量升高时，单轮仍可能变慢。',
+  dependency:'沿着模型生成、服务端写出、客户端收到三个时刻排查首字延迟。给主模型的超时和限流单画图，再看<b>降级率</b>。如果回复全靠备用模型，入口仍可能显示成功。',
+  measure:'首字怎么算？对照直传和代理缓冲',
+  drill:[
+   ['用户迟迟看不到第一个字','99% → 69%','100 轮都正常结束，31 轮首字超过 2 秒。新对话数量稳定，失败率还是零，先按接入线路拆首字耗时。'],
+   ['同一轮对话的首字卡在传输途中','0.8 s → 4.6 s','对齐计时后，这一轮服务端在第 0.8 秒就写出内容，客户端第 4.6 秒才收到一整批。异常集中在走新代理的线路。'],
+   ['新代理开启了响应缓冲','首字延后 3.8 s','用同一段响应对照直连和代理转发，关闭测试线路的响应缓冲后首字恢复。修正流式路由配置，再核对首字 P95 和正常结束率。']
+  ]
+ },{
+  name:'文档解析',unit:'件',promise:'文档入队后，<b>5 分钟内</b>用户能下载完整结果才算交付。拿到任务号只说明排上了队。',
+  timely:[98,0],total:100,
+  summary:['这一批 100 件都交付了，2 件晚到。点「模拟故障」，让处理进程全部停掉。','100 件超期，没人报告失败。最早入队的任务已等了 6 分钟，先查还有没有新任务开工。'],
+  signals:[
+   ['首次入队','件/分',[78,90,98,84,82,98,89,104,97,95,101,100],null,'每分钟首次入队的任务数。一个任务重试多次只算一件。看板按入队分钟分组，等这一组的交付期限过后再统计。'],
+   ['超期未交付','件',[0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,100],'这批任务里，超过 5 分钟且现在仍然没交付的有多少？晚到但已经交付的任务不在此列，仍会拉低按时成功率。'],
+   ['交付 P95','分',[2.1,2.4,2.8,2.2,3.1,2.6,2.5,3.1,2.8,2.5,2.7,3],[2.6,3.2,3,2.9,3.1,null],'只统计已经交付的任务，从入队量到可下载。没人交付就没有新样本，不能把它画成零。'],
+   ['最老等待','秒',[11,15,12,15,9,13,12,10,14,15,9,12],[60,120,180,240,300,360],'看队列里最早入队且还没开工的任务等了多久。用独立于处理进程的采集器读取队列，处理进程停了也能发现积压。']
+  ],
+  alarm:[1,2,3],title:'文档解析 · 入队后 5 分钟内可下载',
+  axes:['每分钟有多少件首次入队、开工和交付？按任务去重，重试另计。','分开看最终失败和到期仍未交付。只看接单接口会漏掉后者。','看入队到可下载的 P95，拆成排队、执行和发布结果三个阶段。','看排队件数、最老任务已等多久、在线处理进程数和执行位上限。'],
+  note:'所有处理进程都停掉时，执行 P95 会断更。此时要看最老等待时间和消费是否停滞。按入队分钟分组，等整组都过了 5 分钟期限再算达标率。结果还没出来的超期任务也要计入分母。',
+  dependency:'分开看入队、开工、执行完成和发布结果的数量。再看每一步调用的模型是否超时、是否切到了备用模型。让独立采集器读取队列，即使所有处理进程都停了，也能看到积压。',
+  measure:'模拟所有处理进程停机，看看哪张图还在变',
+  drill:[
+   ['到期的 100 件都没交付','98% → 0%','接单还在继续，没有一条失败回报，交付耗时却没了新样本。先确认入队、开工、交付这几个计数是否还在增长。'],
+   ['新任务只进不出','最老已等 360 秒','每分钟还有约 100 件入队，开工数降到零。独立采集器显示队列持续增长。先查处理进程的心跳。'],
+   ['任务处理进程全部离线','在线 4 → 0','核对进程状态和退出日志，恢复可用实例。确认开工和交付恢复，最老等待时间回落，再检查后续到期批次是否按时交付。']
+  ]
+ }
+];
+
+let typeIndex=0,broken=false,activeSignal=-1,level=0;
+const signalButtons=all('#signals button');
+function spark(values,alert,high){
+ const nums=values.filter(v=>v!==null);
+ const y=v=>(35-29*v/high).toFixed(2);
+ const pts=values.map((v,j)=>v===null?'':(j?'L':'M')+(3+12*j)+' '+y(v)).join(' ');
+ const end=3+12*(nums.length-1),last=y(nums.at(-1));
+ return '<svg class="spark" viewBox="0 0 138 40" preserveAspectRatio="none" aria-hidden="true" style="color:var(--'+(alert?'red':'blue')+')">'+
+  '<path d="M3 35H135" stroke="var(--line)" stroke-dasharray="3 3"/>'+
+  '<path d="'+pts+'V36H3Z" fill="currentColor" opacity=".07"/><path d="'+pts+'" stroke="currentColor" stroke-linejoin="round" stroke-width="2" fill="none"/>'+
+  '<circle cx="'+end+'" cy="'+last+'" r="2.7" fill="currentColor"/></svg>';
+}
+function renderBoard(){
+ const s=services[typeIndex],n=+broken,ok=s.timely[n];
+ put('boardTitle',s.name);
+ put('deliveryRate',+(ok*100/s.total).toFixed(1)+'%');
+ $('deliveryRate').classList.toggle('danger',broken);
+ put('deliveryCount',ok.toLocaleString('en-US')+' / '+s.total.toLocaleString('en-US')+' '+s.unit);
+ signalButtons.forEach((b,j)=>{
+  const [label,unit,base,fault]=s.signals[j];
+  const values=broken&&fault?base.slice(0,-fault.length).concat(fault):base;
+  // Keep the scale fixed when switching between baseline and fault.
+  const ceiling=unit.startsWith('/')?Number(unit.slice(1)):Math.max(1,...base,...(fault||[]));
+  const v=values.at(-1),alert=broken&&s.alarm.includes(j);
+  const value=v===null?'无样本':v.toLocaleString('en-US')+'<small>'+unit+'</small>';
+  b.querySelector('.readout').innerHTML='<span><strong class="'+(alert?'danger':'')+'">'+value+'</strong><small>'+label+'</small></span>'+spark(values,alert,ceiling);
+  b.setAttribute('aria-pressed',String(activeSignal===j));
+ });
+ put('interpret',activeSignal===-1?s.summary[n]:s.signals[activeSignal][4]);
+}
+signalButtons.forEach((b,j)=>{
+ const readout=document.createElement('span');
+ readout.className='readout';
+ b.append(readout);
+ b.onclick=()=>{activeSignal=activeSignal===j?-1:j;renderBoard()};
+});
+const scenario=group('scenario',i=>{broken=!!i;activeSignal=-1;renderBoard()});
+$('follow').onclick=()=>{scenario(1);chooseLayer(0)};
+$('backToFault').onclick=()=>scenario(1);
+
 const chooseLayer=group('layers',i=>{
  level=i;
- const row=[
- ['推荐请求按时成功率下降','98% → 68.6%','先在入口告警。流量没变，异常集中在新版本。拆开成功耗时和失败原因，哪一步先变慢了？','查服务内部 ↓'],
- ['特征读取 P95 上升','45 → 320 ms','备用路径调用也多了。下游查询本身只用了 30 ms，取到连接之前又等了多久？','查资源与依赖 ↓'],
- ['连接池占满，开始排队','40 / 40','在用连接数触顶，获取连接的等待时间随之上升。沿慢请求查持有连接的调用，确认它们在等谁。','回到入口症状 ↑']
- ][i];
- ['phenomenon','evidence','clue','deeper'].forEach((id,j)=>put(id,row[j]));
+ const s=services[typeIndex];
+ put('drillTitle',s.name+' · 故障回放');
+ ['phenomenon','evidence','clue'].forEach((id,j)=>put(id,s.drill[i][j]));
+ put('deeper',['看哪一步异常 →','验证原因，决定怎么处理 →','重新看这次故障 ↺'][i]);
 });
 $('deeper').onclick=()=>chooseLayer((level+1)%3);
 
@@ -996,14 +1260,11 @@ group('sites',i=>{
  },-1);
 });
 
-const types=[
- ['同步 API · 实时识别','入口收到请求到完整响应写出，按成功和失败分开。对照调用方端到端 P95 和 500 ms 内成功率。','每秒入口请求数，另看图片大小分布。下游重试单独计数。','超时、系统拒绝、返回无效结果都记错误，另画降级率。','在途请求数对照并发上限，再看连接池等待和 GPU 使用率。','接口最后一次写出不代表用户收到。用同一追踪 ID 对照客户端计时。'],
- ['流式 Agent · SSE','首字时间 TTFT 从客户端发起到收到首个有效内容 token，排除建连、心跳、空事件。另看相邻内容间隔与完整结束耗时。','活跃会话数和全服务输出 Token 总吞吐。总吞吐 = 窗口内所有会话输出 token 数 ÷ 窗口秒数。','首字前失败、吐字中断、缺少正常结束事件分别计数，主动停止单列。','并发会话对照配额上限，另看每分钟 Token 配额余量、限流与多步 Agent 每会话调用步数（防循环烧穿配额）。','逐会话速度用首字之后的输出 token 数 ÷ 首字至末字秒数，再看分布，剔除无有效间隔的样本。总吞吐上涨时，单个用户仍可能读得更慢。若服务端已写出、客户端却成批收到，检查 Nginx 代理缓冲和流式刷新。'],
- ['异步队列 · 文档解析','入队到开始、开始到执行结束、入队到交付分开计时。另看最老等待任务年龄，即当前时刻减去最早仍在等待的任务入队时间。','每分钟入队、开始、完成、交付各多少件。用稳定任务标识去重，重试次数另记。','最终失败、超期未交付、死信任务分别统计，定位卡在哪个阶段。','等待深度、运行中任务数、在线 Worker 数和并发上限一起看。','Worker 全挂时，没有新任务开始或结束，排队和执行 P95 都可能没新样本。用独立于 Worker 的采集器读队列，盯住最老等待年龄、消费停滞和心跳。空队列单独标明。']
-];
-let typeIndex=0,workerSeconds=0,workerFrame=0;
+let workerSeconds=0,workerFrame=0;
 function drawTimeline(){
- const w=$('timeline').clientWidth,left=w<450?68:90,right=w-15;
+ const w=$('timeline').clientWidth;
+ if(!w)return;
+ const left=w<450?68:90,right=w-15;
  const x=f=>left+(right-left)*f;
  let art='';
  function lane(name,y){
@@ -1071,27 +1332,45 @@ $('down').onclick=()=>{
 
 let edited=false;
 $('promptText').oninput=()=>{edited=true;put('copyState','')};
-group('types',i=>{
- const t=types[i];
- put('typeTitle',t[0]);
+function chooseService(i){
  typeIndex=i;
+ const s=services[i];
+ activeSignal=-1;
+ for(const id of ['picker','types']){
+  all('button',$(id)).forEach((button,n)=>button.setAttribute('aria-pressed',String(i===n)));
+ }
+ $('promise').innerHTML=s.promise;
+ $('dependency').innerHTML=s.dependency;
+ renderBoard();
+ chooseLayer(0);
+ put('typeTitle',s.title);
+ put('typeNote',s.note);
+ put('measureTitle',s.measure);
+ put('promptTitle',edited?'继续编辑审查提示词':'审查'+s.name+'看板的 AI 提示词');
  $('outage').hidden=i!==2;
  resetWorker();
- $('typeBody').innerHTML='<dl>'+['延迟','流量','错误','饱和度'].map((key,j)=>'<div class="definition"><dt><b>'+key+'</b></dt><dd>'+t[j+1]+'</dd></div>').join('')+'</dl><p class="result">'+t[5]+'</p>';
+ $('typeBody').innerHTML='<dl>'+signalButtons.map((button,j)=>{
+  const q=button.firstElementChild;
+  return '<div class="definition"><dt><b>'+q.firstElementChild.textContent+'</b><small>'+q.lastChild.textContent+'</small></dt><dd>'+s.axes[j]+'</dd></div>';
+ }).join('')+'</dl>';
  if(!edited){
  $('promptText').value=[
- '请审查我的'+t[0]+'服务监控。以下是脱敏信息。',
- '服务入口和调用链：[填写]。最低交付约定：[填写]。目标：[时间窗口] 内至少 [比例] 的有效请求在 [时限] 内交付。容量上限：[填写]。允许降级的条件和预期比例：[填写]。现有埋点：[填写]。',
+ '请审查我的'+s.name+'服务监控。以下是脱敏信息。',
+ '服务入口和调用链为 [填写]。最低交付约定为 [填写]。目标是 [时间窗口] 内至少 [比例] 的有效请求在 [时限] 内交付。容量上限为 [填写]。允许降级的条件和预期比例为 [填写]。现有埋点为 [填写]。',
  '先列出缺少的事实，不要编造阈值或指标名。把服务监控和算法效果拆成两张看板。服务看板顶部放用户症状，下面按依赖、资源逐层排障。',
- '按延迟、流量、错误、饱和度列出指标，写清单位、窗口、起止点、分子分母和标签枚举。分开记录 outcome、fallback 和每次 dep 结果。解释业务拒绝和主动取消如何处理。',
+ '先给出按时成功率的定义，再按流量、错误、延迟、饱和度列出指标，写清单位、窗口、起止点、分子分母和标签枚举。分开记录 outcome、fallback 和每次 dep 结果。解释业务拒绝和主动取消如何处理。',
  ['请区分调用方与服务端计时，拆开成功和失败延迟。','请定义有效内容 TTFT、单会话速度和总吞吐，检查代理缓冲。','请分别定义等待、执行、交付，验证 Worker 全停时还能发现积压。'][i],
  '给出最小埋点、分桶和 PromQL，核对零错误、无流量、采集缺失。设计版本和周期对比。按影响给出电话、消息和工单规则，写出触发、恢复、处理动作及验证方法。'
  ].join('\n\n');
  put('copyState','');
  }
-});
+}
+for(const id of ['picker','types']){
+ all('button',$(id)).forEach((button,i)=>button.onclick=()=>chooseService(i));
+}
+chooseService(0);
 const panels=[
- ['Queue P95','2.4 s','已开始任务',[6,5,7,5,9,8,14,9,13,12,17,22,16,20,24],'哪些任务进入了计算，重试会重新计时吗？写清“近 15 分钟首次开工的任务，入队到首次开工 P95”。旁边放最老等待年龄。'],
+ ['Queue P95','2.4 s','已开始任务',[6,5,7,5,9,8,14,9,13,12,17,22,16,20,24],'哪些任务进入了计算，重试会重新计时吗？写清「近 15 分钟首次开工的任务，入队到首次开工 P95」。旁边放最老等待年龄。'],
  ['平均耗时','620 ms','完成任务',[17,22,20,21,17,16,9,15,12,14,16,20,14,12,10],'从开始执行还是入队算起？交付用时要量到用户拿到结果，再看分位数和按时交付率。'],
  ['首次入队','128 件/分','按任务去重',[9,12,15,13,14,13,11,15,18,21,16,14,15,17,16],'每分钟首次入队的不同任务数，窗口、单位和去重方式都清楚。它能回答有多少新任务进来。'],
  ['HTTP 200','100%','接单接口',[22,22,22,22,22,22,22,22,22,22,22,22,22,22,22],'HTTP 200 只说明接单接口的状态码。解析可能在稍后失败，应该跟到最终交付。'],
@@ -1132,7 +1411,7 @@ $('check').onclick=()=>{
  graded=!graded;
  if(graded){
   const missed=panels.findIndex((_,i)=>!chosen.has(i));
-  put('critique',(missed===validPanel?'四处都找到了。':'漏选了“'+panels[missed][0]+'”。')+'“首次入队”按任务去重，口径完整。点各项查看理由。');
+  put('critique',(missed===validPanel?'四处都找到了。':'漏选了「'+panels[missed][0]+'」。')+'「首次入队」按任务去重，口径完整。点各项查看理由。');
  }else chosen.clear();
  updateQuiz();
 };
@@ -1145,6 +1424,7 @@ $('copy').onclick=async()=>{
  catch{field.focus();field.select();try{ok=document.execCommand('copy')}catch{}}
  put('copyState',ok?'已复制':'文本已选中，请用系统复制功能');
 };
+$('measure').addEventListener('toggle',drawTimeline);
 const diagrams=new ResizeObserver(()=>{drawRoute();drawTimeline();paintGate()});
 ['timeline','route','gate'].forEach(id=>diagrams.observe($(id)));
 mode.addEventListener('change',paintGate);
