@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="从一次推荐接口灰度开始，动手拆开成功和失败、推演队列积压、读懂单次 Trace，给自己的 AI 服务搭一张能用的监控看板。">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lRuaMMy8t6FDP3NLfDsoJQAnjoRczlNnlnKAC5jN1zQ=' 'sha256-ypdPEvdnzD6mc14wTJWGuRv8qGuQdskKVd+B9AlrC/I='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232452ee'/%3E%3Cpath d='M3 17H9L13 7L18 25L22 13L25 17H29' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
 <title>服务监控到底该看什么？</title>
 <script>
@@ -115,12 +115,8 @@ section+section{border-top:1px solid var(--line);padding-top:60px}
 .boards h3{margin:14px 0 8px;font-size:20px}
 .boards svg{width:36px;height:32px;color:var(--blue)}
 .boards div+div svg{color:var(--muted)}
-.layer,.definition{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:baseline;padding:17px 0;border-bottom:1px solid var(--line);font-size:16px}
-.layer:first-child,.definition:first-child{border-top:1px solid var(--line)}
-.layer small{display:block;color:var(--muted)}
-.layer p b{display:block}
-.layer:first-child b{color:var(--blue)}
-.levels{margin:22px 0 26px}
+.definition{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:baseline;padding:17px 0;border-bottom:1px solid var(--line);font-size:16px}
+.definition:first-child{border-top:1px solid var(--line)}
 .trio{font-size:15px}
 .trio b{display:block;margin-bottom:4px}
 .lab{border-radius:12px;border:1px solid var(--line);padding:26px;background:var(--card);margin:24px 0;font-size:16px}
@@ -153,10 +149,6 @@ input[type=range]{display:block;margin:3px 0;width:100%;height:32px}
 .stats .value{margin-top:6px}
 .tokens{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
 .tokens code{display:inline-block;font-size:14px;background:var(--pale);padding:3px 8px;border-radius:4px}
-.meter{height:15px;background:var(--wash);border-radius:3px;margin:9px 0 13px;overflow:hidden}
-.meter i{display:block;height:100%;background:var(--blue);transition:width .22s}
-#queueFill{background:repeating-linear-gradient(115deg,var(--red) 0 6px,transparent 6px 8px)}
-.waterfall{display:grid;grid-template-columns:118px minmax(0,1fr);font-size:14px;align-items:center;margin:25px 0}
 .waterfall .span{position:relative;height:46px;display:flex;align-items:center;background:linear-gradient(to right,var(--line) 1px,transparent 1px) 0 0/25% 100%;border-right:1px solid var(--line)}
 .span i{background:var(--blue);border-radius:3px;height:16px;position:absolute}
 .span .hot{background:var(--red)}
@@ -166,11 +158,6 @@ details{border-block:1px solid var(--line);margin-top:24px;padding:14px 0}
 summary{font-size:16px;font-weight:600;padding:6px 0}
 pre,textarea{padding:18px;background:var(--wash);color:var(--ink);border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font:14px/1.75 var(--mono);margin:14px 0}
 textarea{width:100%;display:block;resize:vertical;border:1px solid var(--line);font:16px/1.8 var(--sans)}
-.faults{gap:10px;margin-top:20px}
-.faults button{text-align:left;background:var(--wash);border:1px solid transparent;color:var(--muted);padding:15px;border-radius:7px;position:relative}
-.faults button::after{content:"+";position:absolute;top:12px;right:14px;font-size:18px}
-.faults button.seen::after{content:"✓";color:var(--blue)}
-.faults .value{margin-top:5px}
 footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 @media(max-width:1020px){
  .wrap{width:91%}.book{grid-template-columns:174px minmax(0,1fr);gap:4%}.hero{gap:3%}
@@ -193,16 +180,118 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
  .switch{padding:3px;gap:1px}.switch button,.choice button,.minor{padding:8px 10px;font-size:13px;min-height:40px}
  .chartcase .switch{width:100%;justify-content:space-between}.chartcase .switch button{flex:auto}
  .chartcase .row:first-child>.meta{display:none}.chartcase #reading{font-size:12px}.chartcase .row:has(#reading){gap:2px 8px}.compare{font-size:12px}.plot text{font-size:11px}
- .lab{padding:16px;font-size:15px;margin:20px -4px}.lab .switch{max-width:100%}.lab h3{font-size:17px}
+ .lab{padding:16px;font-size:15px;margin:20px 0}.lab .switch{max-width:100%}.lab h3{font-size:17px}
  .split,.trio{grid-template-columns:1fr;gap:14px}.boards>div{padding:16px 18px}.boards svg{float:right}
- .boards h3{margin-top:0}.layer,.definition{grid-template-columns:1fr;gap:5px;font-size:15px}
- .layer small{display:inline;margin-left:10px}.trio b{margin-bottom:0}
+ .boards h3{margin-top:0}.definition{grid-template-columns:1fr;gap:5px;font-size:15px}
+ .trio b{margin-bottom:0}
  .value{font-size:20px}.kpis>div,.quad>div{font-size:13px}.kpis{gap:6px}.kpis,.quad{margin:17px 0}
- .bars .count,.bars .bin{font-size:11px}.waterfall{grid-template-columns:87px minmax(0,1fr);font-size:13px}.scale{font-size:10px}
- .faults button{padding:12px 8px;font-size:13px}.faults button::after{right:6px;top:9px}
+ .bars .count,.bars .bin{font-size:11px}.scale{font-size:10px}
  .note,.result{padding:12px}.small,figcaption{font-size:13px}section{padding-bottom:44px}section+section{padding-top:42px}
  pre{padding:12px;font-size:13px}
 }
+:root{--amber:#a45f00}
+:root[data-theme=dark]{--amber:#f2bc65}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){--amber:#f2bc65}}
+.good{color:var(--green)}
+.warning{background:var(--alert);border-color:var(--red)}
+.levels{margin:22px 0 28px;border-block:1px solid var(--line);padding-bottom:8px;font-size:16px}
+#layers{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:20px;background:var(--wash)}
+#layers button{min-height:54px;font-weight:600;border-bottom:2px solid transparent}
+#layers button[aria-pressed=true]{color:var(--blue);border-color:currentColor;background:var(--pale)}
+#layers small{font:13px var(--mono);margin-right:9px}
+#evidence{color:var(--red);letter-spacing:-.04em}
+#deeper{min-height:44px;font-weight:600}
+#clue{margin-top:5px}
+.simulate{display:flex;gap:10px;align-items:center;width:fit-content;margin:12px 0 -8px;min-height:44px;font-size:14px;cursor:pointer}
+.simulate input{appearance:none;border-radius:16px;width:36px;height:21px;margin:0;background:var(--muted);cursor:pointer;flex:none}
+.simulate input:before{display:block;content:"";background:var(--card);width:15px;height:15px;border-radius:50%;margin:3px;transition:transform .18s}
+.simulate input:checked{background:var(--blue)}
+.simulate input:checked:before{transform:translateX(15px)}
+#flowRead{font-size:13px;color:var(--blue)}
+.plot{cursor:crosshair;user-select:none}
+#failureMode{margin:18px 0}
+.sliders{margin-bottom:14px}
+.sliders .row{gap:2px}
+.bars{position:relative;margin-top:43px}
+.bars:before,.bars:after{position:absolute;pointer-events:none;z-index:1;left:var(--boundary)}
+.bars:before{content:"";top:-6px;bottom:0;border-left:1.5px dashed var(--red)}
+.bars:after{content:"SLO 500 ms";top:-30px;transform:translateX(-50%);font:12px/1.5 var(--mono);color:var(--red);white-space:nowrap}
+.quantile .count:before{content:"P95";display:block;background:var(--blue);color:var(--paper);font:600 12px/1.6 var(--mono);border-radius:3px;padding-inline:5px;margin-bottom:5px}
+.budgetTrack{background:var(--wash);height:9px;margin:10px 0 19px;position:relative}
+.budgetTrack i{display:block;height:100%;transition:width .2s}
+.budgetTrack:after{content:"";position:absolute;left:97%;inset-block:-5px;border-left:2px solid var(--red);box-shadow:0 0 0 1px var(--card)}
+.diagram{margin-top:16px}
+.diagram svg{width:100%;font:14px var(--sans)}
+#ledger{margin:5px 0 18px;text-align:center}
+#ledger .unchanged{font:15px/1.45 var(--sans);color:var(--muted)}
+#ledger .value{display:grid;place-items:center;height:34px;font-size:23px}
+#gate{display:block;width:100%;height:164px;margin:7px 0}
+#pause{min-width:68px}
+#scene,#typeTitle{margin:22px 0 16px}
+.waterfall{--gutter:118px;margin:21px 0 10px}
+.waterfall .scale{margin-left:calc(var(--gutter) - 4px)}
+#spans button{display:grid;width:100%;grid-template-columns:var(--gutter) minmax(0,1fr);align-items:center;text-align:left;min-height:46px}
+#spans button:hover,#spans button[aria-pressed=true]{background:var(--pale);color:var(--blue)}
+#timing{color:var(--blue)}
+#outage .stats{margin:17px 0 0;border-bottom:none;font-size:14px}
+#outage small{color:var(--muted);font-size:13px}
+.faults{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:20px 0 14px}
+.faults button{text-align:left;background:var(--wash);border:1px solid transparent;color:var(--copy);padding:14px 10px;border-radius:6px;position:relative;font-size:13px}
+.faults .value{margin:6px 0 0;font-size:clamp(17px,1.42vw,21px);white-space:nowrap}
+.faults small{font-size:12px;color:var(--muted)}
+.faults svg{width:100%;height:33px;margin-top:12px}
+.faults button:hover,.faults .reading{outline:1px solid var(--blue)}
+.faults button:focus-visible{outline:3px solid var(--blue)}
+.faults button[aria-pressed=true]:after{content:"✓";position:absolute;top:4px;right:6px;font-weight:700}
+.faults button.fault,.faults button.qualified{border-color:var(--line);background:var(--wash);color:var(--copy)}
+.faults .qualified:before,.faults .fault:before{display:block;margin-bottom:9px;font-size:12px;color:var(--green);content:"口径完整"}
+.faults .fault:before{content:"需追问";color:var(--red)}
+#check:not(:disabled){border-color:var(--blue);color:var(--blue)}
+#check:disabled{opacity:.55;cursor:default}
+@media(max-width:1150px){
+ .faults{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .faults button{grid-column:span 2}
+ .faults button:nth-child(n+4){grid-column:span 3}
+ .sliders{gap:12px}
+ .sliders label{font-size:13px}
+}
+@media(max-width:670px){
+ .sliders{grid-template-columns:1fr;gap:6px}
+ .sliders label{font-size:14px}
+ .diagram svg{font-size:12px}
+ #layers small{display:block;margin:0 0 4px;font-size:11px}
+ #layers button{font-size:13px;min-height:64px}
+ .levels .row{gap:4px}
+ .levels{font-size:15px}
+ .waterfall{--gutter:86px}
+ #spans button{font-size:13px}
+ .faults button,.faults button:nth-child(n+4){grid-column:span 3}
+ .faults button:last-child{grid-column:span 6;display:grid;grid-template-columns:42% 58%;align-items:center}
+ .faults button:last-child svg{grid-area:1 / 2 / span 4;height:46px;margin:0}
+ .faults button:last-child:before{grid-column:1}
+ .faults button{padding:12px}
+ .faults .value{font-size:19px}
+ #outage .stats{grid-template-columns:1fr 1fr;gap:8px}
+ .lab .switch{display:flex}
+ .lab .switch button{flex:auto}
+ .lab .switch button,#speed button{padding-inline:7px}
+ #guess button,#cases button{flex:auto}
+ #gateClock,#dotScale{font-size:12px}
+ #err{font-size:18px}
+}
+
+#ledger .value.accent{color:var(--blue)}
+#flowTools{margin-top:10px;gap:6px}
+#flowTools button{border:1px solid var(--line);height:40px;width:40px;border-radius:5px;font-size:18px}
+#flowTools button:disabled{opacity:.4;cursor:default}
+@media(max-width:580px){
+ #flowTools .inline{gap:4px}
+ #flowTools .inline span{display:none}
+ #flowRead{font-size:12px}
+ #window button{min-width:42px}
+ #ledger .unchanged{font-size:15px}
+}
+
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -260,18 +349,21 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
     <p>两张看板用版本和时间互相跳转。返回空列表如果违反接口约定，就算服务失败。列表按约定返回、内容却不合口味，去效果看板追。</p>
     <h3>症状放上面，原因往下查</h3>
     <div class="levels">
-     <div class="layer"><b>入口症状<small>在这里设告警</small></b><p><b>推荐请求按时成功率下降</b>看流量有没有变化，拆开成功耗时和失败原因，圈定受影响的版本。</p></div>
-     <div class="layer"><b>↓ 服务内部<small>找耗时阶段</small></b><p><b>读取特征变慢，备用路径调用增多</b>对照每个阶段的耗时、重试次数和下游错误，找变化最早的一段。</p></div>
-     <div class="layer"><b>↓ 资源与依赖<small>验证猜想</small></b><p><b>连接池占满，获取连接开始排队</b>把在用连接数和上限画在一起，再查持有连接的请求在等什么。</p></div>
+     <div id="layers" role="group" aria-label="选择排查层级">
+      <button><small>01</small>入口症状</button><button><small>02</small>服务内部</button><button><small>03</small>资源与依赖</button>
+     </div>
+     <div aria-live="polite"><div class="row"><b id="phenomenon"></b><strong class="mono" id="evidence"></strong></div><p id="clue"></p></div>
+     <button id="deeper" class="accent"></button>
     </div>
     <div class="trio"><div><b>指标 · Metrics</b>看每分钟多少请求超时，判断影响范围。</div><div><b>追踪 · Trace</b>沿同一条请求的时间轴，找出它在哪一步卡住。</div><div><b>日志 · Logs</b>用追踪 ID 找到那次调用的错误码和重试细节。</div></div>
    </section>
    <section id="traffic">
     <div class="num">02</div>
     <h2>错误数为零，服务就好吗？</h2>
-    <p>先核对采集，再看有没有请求。试着切换下面三种情况。如果一律把空值填成 0，这三张图看起来会一模一样。</p>
+    <p>先核对采集，再看有没有请求。试着切换下面三种情况。再打开补零开关，看看哪一种故障会被掩盖。</p>
     <div class="lab">
      <div class="switch" id="zeros" role="group" aria-label="切换采集状态"><button>零错误</button><button>无流量</button><button>采集断联</button></div>
+     <label class="simulate"><input type="checkbox" role="switch" id="fillZero"><span>模拟 PromQL 加上 <code>or vector(0)</code></span></label>
      <div aria-live="polite">
       <div class="kpis"><div>采集 up<span class="value" id="scrape"></span></div><div>请求 / 5 min<span class="value" id="req"></span></div><div>错误率<span class="value" id="err"></span></div></div>
       <p id="zeroNote" class="result"></p>
@@ -281,7 +373,11 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
     <h3>刚才的尖峰，每天都有吗？</h3>
     <figure class="lab">
      <div class="row"><b>入口流量 · QPS</b><div id="window" class="switch" role="group" aria-label="流量观察窗口"><button>6h</button><button>7d</button></div></div>
-     <div class="plot" id="trend"></div>
+     <div class="plot" id="trend" role="slider" tabindex="0" aria-valuemin="0"></div>
+     <div class="row small" id="flowTools">
+      <b class="mono" id="flowRead"></b>
+      <div class="inline"><span>拖动读数</span><button id="prevTime" aria-label="前 15 分钟">←</button><button id="nextTime" aria-label="后 15 分钟">→</button></div>
+     </div>
      <figcaption id="trendNote" aria-live="polite"></figcaption>
     </figure>
     <p>短窗口找变化起点，长窗口认周期。发版标记只说明先后顺序。把同时段、同地区、相似输入长度的新旧版本并排看，再判断变化是否跟版本有关。</p>
@@ -289,13 +385,16 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
    <section id="latency">
     <div class="num">03</div>
     <h2>快速失败能把均值拉低多少？</h2>
-    <p>回到开头。固定 1,000 次有效请求，基线全部成功。每个耗时组都拿出相同比例，改成 10 ms 就报错。这样成功路径的分布不变，只改变失败比例。</p>
+    <p>回到开头。固定 1,000 次有效请求，基线全部成功。每个耗时组都拿出相同比例，改成失败。先保持成功分布不变，切换失败耗时，再试着增加慢请求。</p>
     <figure class="lab">
      <div class="row"><h3>耗时分布 · 请求数</h3><button id="baseline" class="minor">恢复发版前</button></div>
-     <div class="split" style="margin-top:18px">
-      <label class="range"><span class="row">快速失败占比 <output id="fOut" for="fail"></output></span><input type="range" min="0" max="90" step="10" value="30" id="fail"></label>
-      <label class="range"><span class="row">最慢 2% 成功耗时 <output id="tOut" for="tail"></output></span><input type="range" min="600" max="5000" step="100" value="1400" id="tail"></label>
+     <div class="switch" id="failureMode" role="group" aria-label="失败耗时"><button>10 ms 快速失败</button><button>3,000 ms 超时失败</button></div>
+     <div class="trio sliders">
+      <label class="range"><span class="row">失败占比 <output id="fOut" for="fail"></output></span><input type="range" min="0" max="90" step="10" value="30" id="fail"></label>
+      <label class="range"><span class="row">成功中慢请求占比 <output id="shareOut" for="share"></output></span><input type="range" min="2" max="12" value="2" id="share"></label>
+      <label class="range"><span class="row">慢请求耗时 <output id="tOut" for="tail"></output></span><input type="range" min="600" max="5000" step="100" value="1400" id="tail"></label>
      </div>
+     <div class="row meta"><span><i class="dot accent"></i> 成功　<i class="dot danger"></i> 失败</span><span>成功且 ≤ 500 ms 才达标</span></div>
      <div class="bars" id="bars" role="group" aria-label="点选任意耗时查看请求数"></div>
      <div id="barNote" class="small" aria-live="polite"></div>
      <div class="quad stats" aria-live="polite">
@@ -304,10 +403,12 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
       <div>有效成功率<span id="ok" class="value"></span></div>
       <div>按时成功率<span id="timely" class="value"></span></div>
      </div>
+     <div class="row small"><b>按时成功率</b><span class="danger mono">SLO 97%</span></div>
+     <div class="budgetTrack"><i id="budgetFill"></i></div>
      <p id="budget" aria-live="polite"></p>
-     <figcaption>点任意柱子看明细。横轴是毫秒，每根柱代表一个离散耗时，柱间距离不代表时差。</figcaption>
+     <figcaption>点任意柱子看明细。横轴是毫秒，按结果分列，柱间距离不代表时差。提高慢请求占比，会把一部分 200 ms 的成功请求移到慢组。</figcaption>
     </figure>
-    <p>把成功请求按耗时从小到大排，取第 ⌈0.95 × 成功数⌉ 个，就是这里的 P95。把最慢的 2% 拖到 5 秒，P95 仍是 400 ms。要看这批人等了多久，再查 P99 和超时样本。</p>
+    <p>把成功请求按耗时从小到大排，取第 ⌈0.95 × 成功数⌉ 个，就是这里的 P95。慢请求占比超过 5% 时，P95 才会落进慢组。默认把最慢的 2% 拖到 5 秒，P95 仍是 400 ms。要看这批人等了多久，再查 P99 和超时样本。</p>
     <h3>把“快”写成一个能核验的承诺</h3>
     <p>示例服务目标 SLO 是滚动 30 天内，至少 97% 的有效请求在 500 ms 内成功。<strong>按时成功率 = 用时 ≤ 500 ms 的成功数 ÷ 全部有效请求数。</strong>快速失败和迟到的成功都会消耗预算。</p>
     <p>成功 P95 只回答拿到结果的人等了多久。把有效成功率、按时成功率放在它旁边，单独画失败耗时。上面的 1,000 次只是一批样本，整月是否达标要按全窗口的计数重算。</p>
@@ -319,7 +420,8 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
     <div class="lab">
      <h3>换一条请求，看看怎么记</h3>
      <div id="cases" role="group" aria-label="选择请求场景" class="choice"><button>正常返回</button><button>降级救回</button><button>两路都失败</button><button>业务拒绝</button><button>主动取消</button></div>
-     <div aria-live="polite"><div class="tokens" id="labels"></div><p id="account" class="result"></p></div>
+     <div id="route" class="diagram"></div>
+     <div aria-live="polite"><div class="kpis stats" id="ledger"><div>可用率分子<span class="value"></span></div><div>可用率分母<span class="value"></span></div><div>降级计数<span class="value"></span></div></div><div class="tokens" id="labels"></div><p id="account" class="result"></p></div>
     </div>
     <dl>
      <div class="definition"><dt><code>outcome</code></dt><dd>最终结果。满足最低交付约定记 <code>ok</code>，超时、系统拒绝、无效输出记 <code>error</code>。业务拒绝和主动取消另列。</dd></div>
@@ -338,20 +440,19 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
     <h2>流量没涨，怎么就排起队了？</h2>
     <p>识别服务最多同时请求模型 40 次。每秒进来 100 个请求，模型从 200 ms 变慢到 600 ms。先别加机器，算一下要多少个并发位才接得住。</p>
     <div class="lab">
-     <div class="row"><h3>固定流量 · 100 次/秒</h3><button id="normal" class="minor">试试 200 ms</button></div>
+     <div class="row"><h3>固定流量 · 100 次/秒</h3><div class="switch" id="speed" role="group" aria-label="模拟占用时长"><button>200 ms</button><button>600 ms</button></div></div>
      <div class="split" style="margin-top:20px">
       <label class="range"><span class="row">平均占用时长 <output id="sOut" for="service"></output></span><input type="range" min="100" max="1000" step="50" value="600" id="service"></label>
       <label class="range"><span class="row">持续时间 <output id="dOut" for="duration"></output></span><input type="range" min="3" max="90" step="3" value="30" id="duration"></label>
      </div>
      <div aria-live="polite">
-      <div class="kpis"><div>所需并发<span class="value" id="need"></span></div><div>上限 · 次/秒<span class="value" id="limit"></span></div><div>新增积压 · 个<span class="value" id="backlog"></span></div></div>
-      <div class="row small"><span>在用并发位</span><span id="occupied" class="mono"></span></div>
-      <div class="meter"><i id="busy"></i></div>
-      <div class="row small"><span>新增等待请求</span><span class="mono">0 至 5,400 个</span></div>
-      <div class="meter"><i id="queueFill"></i></div>
-      <div id="queueResult" class="result"></div>
+      <div class="kpis"><div>所需并发<span class="value" id="need"></span></div><div>上限 · 次/秒<span class="value" id="limit"></span></div><div>预计积压 · 个<span class="value" id="backlog"></span></div></div>
      </div>
-     <p class="small">流体近似。按稳定速率连续处理，初始无积压，忽略启动、波动、超时、重试和丢弃。计算用未取整的值。</p>
+     <div class="row small"><span>在用并发位　<b id="occupied" class="mono"></b></span><button class="minor" id="pause">暂停</button></div>
+     <canvas id="gate" height="164" aria-label="左侧等待队列，中间 40 个并发位，右侧完成请求"></canvas>
+     <div class="row meta"><span id="gateClock" class="mono"></span><span id="dotScale"></span></div>
+     <div id="queueResult" class="result" aria-live="polite"></div>
+     <p class="small">蓝点表示占用，空圈表示空闲，绿点表示完成。动画示意流向。流体模型按稳定速率连续处理，初始无积压，忽略启动、波动、超时、重试和丢弃。计算用未取整的值。</p>
     </div>
     <p>Little 定律说，稳定系统里的平均在途量等于平均吞吐率乘平均停留时间。只看执行阶段，想稳稳接住所有来流，<b>所需平均并发 = 目标 QPS × 平均占用秒数</b>。把等待也算进去，就得用含排队的总时间。</p>
     <p>超过上限后，队列持续增长，不能把整个系统当作稳态。此时用<b>处理上限 = 40 ÷ 平均占用秒数</b>，再算<b>新增积压 ≈ max(0, 到达速率 − 处理上限) × 持续秒数</b>。</p>
@@ -360,20 +461,18 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
    <section id="trace">
     <div class="num">06</div>
     <h2>用户等了整整一秒，时间去哪了？</h2>
-    <p>调用方测到 1,000 ms，应用自己只记到 340 ms。这是同一条请求，时钟已经对齐。第一步你会去查哪儿？</p>
+    <p>三个现场，调用方都等了 1,000 ms。每张图只画同一次请求，时钟已经对齐。先找出解释不了的那段时间。</p>
     <figure class="lab">
-     <div class="row"><h3>单次 Trace</h3><span class="meta">相对时间 · ms</span></div>
-     <div class="waterfall" role="img" aria-label="调用方 0 到 1000 毫秒，入口网关 60 到 950，应用 570 到 910，模型 600 到 860">
-      <span></span><div class="scale"><span>0</span><span>250</span><span>500</span><span>750</span><span>1000</span></div>
-      <div>调用方<small>1,000 ms</small></div><div class="span"><i style="width:100%"></i></div>
-      <div>Ingress<small>890 ms</small></div><div class="span"><i style="left:6%;width:89%"></i></div>
-      <div>应用处理<small>340 ms</small></div><div class="span"><i style="left:57%;width:34%"></i></div>
-      <div>模型调用<small>260 ms</small></div><div class="span"><i style="left:60%;width:26%"></i></div>
-      <div class="extra" hidden>入口排队<small>490 ms</small></div><div class="span extra" hidden><i class="hot" style="left:7%;width:49%"></i></div>
+     <div class="row"><div class="switch" id="sites" role="group" aria-label="切换排障现场"><button>现场 1</button><button>现场 2</button><button>现场 3</button></div><span class="meta">相对时间 · ms</span></div>
+     <h3 id="scene"></h3>
+     <div class="waterfall">
+      <div class="scale"><span>0</span><span>250</span><span>500</span><span>750</span><span>1000</span></div>
+      <div id="spans" role="group" aria-label="选择计时跨度"></div>
      </div>
-     <div class="choice" role="group" aria-label="下一步先查哪里" id="guess"><button>外部网络</button><button>入口网关</button><button>模型推理</button></div>
+     <div id="timing" class="small" aria-live="polite"></div>
+     <div id="guess" class="choice" role="group" aria-label="下一步先查哪里"></div>
      <div id="traceAnswer" aria-live="polite"></div>
-     <figcaption>Ingress 是入口网关。选一个方向后，图里会展开网关的内部计时。横轴始终固定在 0 到 1,000 ms。</figcaption>
+     <figcaption>点按或悬停查看起止时间和嵌套关系。选一个排查方向，展开隐藏的计时记录。</figcaption>
     </figure>
     <p>同一条请求里，串行且不重叠的阶段可以相加。并行阶段看关键路径，父阶段已经包含的子调用别重复算。网关外的时间还可能包含客户端调度、建连和传输，不能统称网络延迟。</p>
     <div class="note warn"><b>两条独立的 P95 不能相减。</b>调用方排在第 95 位的请求，可能在服务端只排第 20 位。想知道差值的 P95，要先按请求配对求差，再对这些差值取分位数。</div>
@@ -384,6 +483,15 @@ footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color
     <p>同步接口返回结果，流式助手先吐出一个字，异步任务可能几分钟后才交付。选一种服务，看看延迟、流量、错误和饱和度各该量什么。</p>
     <div class="lab">
      <div class="switch" id="types" role="group" aria-label="服务类型"><button>同步 API</button><button>流式 Agent</button><button>异步队列</button></div>
+     <h3 id="typeTitle"></h3>
+     <div id="timeline" class="diagram"></div>
+     <div id="outage" hidden>
+      <button class="minor accent" id="down">模拟所有 Worker 宕机 5 分钟</button>
+      <div class="split stats" aria-live="polite">
+       <div>执行耗时 P95<span class="value good">2.4 s</span><small id="fresh"></small></div>
+       <div>最老等待年龄<span class="value" id="age"></span><small id="workerState"></small></div>
+      </div>
+     </div>
      <div aria-live="polite" id="typeBody"></div>
     </div>
     <details>
@@ -436,16 +544,12 @@ sum(rate(api_duration_seconds_count{
    <section id="review">
     <div class="num">08</div>
     <h2>给这张看板找找茬</h2>
-    <p>一个文档解析服务刚交接给你。下面四个数字都来自真实可测的量，但少了关键信息。点开每一项，看看交接时该追问什么。</p>
+    <p>一个文档解析服务刚交接给你。下面五项里，四项需要追问口径，一项已经说清了。选出四处隐患，再核对答案。</p>
     <div class="lab">
-     <div class="row"><h3>文档解析 · 值班概览</h3><span id="found" class="meta mono" aria-live="polite">0 / 4</span></div>
-     <div class="faults" id="faults" role="group" aria-label="点选要核对的指标">
-      <button>Queue P95<span class="value">2.4s</span></button>
-      <button>平均耗时<span class="value">620 ms</span></button>
-      <button>HTTP 200<span class="value">100%</span></button>
-      <button>在途任务<span class="value">48</span></button>
-     </div>
-     <div class="result" id="critique" aria-live="polite">先看 Queue P95。你能说清楚它从哪一刻开始计时吗？</div>
+     <div class="row"><h3>文档解析 · 值班概览</h3><span class="meta">最近 15 分钟 · 每分钟采样</span></div>
+     <div class="faults" id="faults" role="group" aria-label="选出四处隐患"></div>
+     <div class="row reviewTools"><span class="small" id="found" role="status"></span><button id="check" class="minor">核对答案</button></div>
+     <div class="result" id="critique" aria-live="polite" hidden></div>
     </div>
     <h3>哪种告警值得半夜打电话？</h3>
     <p>按影响和处理时限分级。下面的阈值用于演练，接入时要按服务目标、流量和历史波动校准。</p>
@@ -586,35 +690,80 @@ const chooseHero=group('heroSwitch',i=>{
   if($('reveal').getBoundingClientRect().bottom>innerHeight)document.querySelector('.chartcase').scrollIntoView({block:'nearest'});
  };
 });
-incident.addEventListener('keydown',e=>{
- const keys={ArrowLeft:point-1,ArrowDown:point-1,ArrowRight:point+1,ArrowUp:point+1,Home:0,End:60};
- if(!Object.hasOwn(keys,e.key))return;
- e.preventDefault();point=Math.min(60,Math.max(0,keys[e.key]));showIncident();
-});
-function scrub(e){const n=incident.pick(e);if(point!==n){point=n;showIncident()}}
-incident.onpointerdown=scrub;
-incident.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)scrub(e)};
+function scrubChart(box,get,set,last){
+ box.onkeydown=e=>{
+  const n=get(),end=last();
+  const keys={ArrowLeft:n-1,ArrowDown:n-1,ArrowRight:n+1,ArrowUp:n+1,Home:0,End:end};
+  if(!Object.hasOwn(keys,e.key))return;
+  e.preventDefault();
+  set(Math.max(0,Math.min(end,keys[e.key])));
+ };
+ function read(e){
+  const n=box.pick(e);
+  if(n!==get())set(n);
+ }
+ box.onpointerdown=e=>{box.setPointerCapture(e.pointerId);read(e)};
+ box.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)read(e)};
+}
+scrubChart(incident,()=>point,n=>{point=n;showIncident()},()=>60);
 incident.onpointerleave=e=>{if(e.pointerType==='mouse'){point=60;showIncident()}};
-group('zeros',i=>{
+
+let level=0;
+const chooseLayer=group('layers',i=>{
+ level=i;
+ const row=[
+ ['推荐请求按时成功率下降','98% → 68.6%','先在入口告警。流量没变，异常集中在新版本。拆开成功耗时和失败原因，哪一步先变慢了？','查服务内部 ↓'],
+ ['特征读取 P95 上升','45 → 320 ms','备用路径调用也多了。下游查询本身只用了 30 ms，取到连接之前又等了多久？','查资源与依赖 ↓'],
+ ['连接池占满，开始排队','40 / 40','在用连接数触顶，获取连接的等待时间随之上升。沿慢请求查持有连接的调用，确认它们在等谁。','回到入口症状 ↑']
+ ][i];
+ ['phenomenon','evidence','clue','deeper'].forEach((id,j)=>put(id,row[j]));
+});
+$('deeper').onclick=()=>chooseLayer((level+1)%3);
+
+let zeroIndex=0;
+function showZero(i){
+ zeroIndex=i;
+ const fill=$('fillZero').checked;
  const r=[
  ['1','1,200','0%','采集正常，1,200 次请求中没有记录到错误。还要看按时交付和结果是否符合约定。'],
- ['1','0','无分母','采集正常，计数器没有增长。夜间可能没人用，白天就要查入口路由和调用方。'],
- ['0','未知','未知','目标仍在，但抓取失败。检查采集端点、网络与实例存活。若目标从发现列表消失，连 up 这条序列也可能缺失。']
+ ['1','0','无分母','采集正常，计数器没有增长。'+(fill?'0 ÷ 0 得到 NaN，结果仍有样本，补零不会生效。':'夜间可能没人用，白天就要查入口路由和调用方。')],
+ ['0','未知',fill?'0%':'未知',fill?'这个绿色的 0% 是补出来的。此例抓取持续失败，查询窗口内已无可用样本，错误率表达式返回空向量。实际错误率仍然未知。':'目标仍在，但抓取失败。检查采集端点、网络与实例存活。若目标从发现列表消失，连 up 这条序列也可能缺失。']
  ][i];
+ $('scrape').classList.toggle('danger',i===2);
+ $('err').classList.toggle('good',r[2]==='0%');
+ $('zeroNote').classList.toggle('warning',i===2&&fill);
  ['scrape','req','err','zeroNote'].forEach((id,j)=>put(id,r[j]));
-});
+}
+group('zeros',showZero);
+$('fillZero').onchange=()=>showZero(zeroIndex);
+
 const flow=Array.from({length:7*24*4},(_,i)=>{
  const hour=(i%96)/4,day=Math.floor(i/96);
  return Math.round(18+Math.sin(i*2.31)*3+(day<5?1:.85)*(54*Math.exp(-(((hour-9)/1.9)**2))+100*Math.exp(-(((hour-20)/1.65)**2))));
 });
+let cursor=6;
 function showTraffic(){
- const a=wide?flow:flow.slice(-24);
+ const a=wide?flow:flow.slice(-24),flag=a.length-18;
  const labels=wide?[[0,'周一'],[192,'周三'],[384,'周五'],[576,'周日']]:[[0,'18时'],[8,'20时'],[16,'22时'],[23,'23:45']];
- draw('trend',a,0,150,[0,50,100,150],labels,a.length-18,'19:30 发版',wide?'一周每天早晚双峰，周末峰值较低':'周日傍晚发版前流量已开始上升，晚八点达到高峰');
+ const index=flow.length-a.length+cursor;
+ const time='周'+'一二三四五六日'[Math.floor(index/96)]+' '+String(Math.floor(index%96/4)).padStart(2,'0')+':'+String(index%4*15).padStart(2,'0');
+ const readout=time+' · '+a[cursor]+' QPS · '+(cursor===flag?'发版时':cursor<flag?'发版前':'发版后');
+ draw('trend',a,0,150,[0,50,100,150],labels,flag,'19:30 发版','每 15 分钟的入口流量',cursor);
+ const box=$('trend');
+ box.setAttribute('aria-valuemax',a.length-1);
+ box.setAttribute('aria-valuenow',cursor);
+ box.setAttribute('aria-valuetext',readout);
+ put('flowRead',readout);
+ $('prevTime').disabled=cursor===0;
+ $('nextTime').disabled=cursor===a.length-1;
  put('trendNote',wide?'拉远到一周，每天 9 点和 20 点附近都有高峰。周日的曲线符合这个节奏。':'周日 18:00 起，每 15 分钟一个点。19:30 发版后流量继续爬升，切到 7d 看看这段涨幅是否常见。');
 }
-group('window',i=>{wide=!!i;showTraffic()});
-let selectedBar=0;
+group('window',i=>{wide=!!i;cursor=(wide?flow.length:24)-18;showTraffic()});
+$('prevTime').onclick=()=>{cursor--;showTraffic()};
+$('nextTime').onclick=()=>{cursor++;showTraffic()};
+scrubChart($('trend'),()=>cursor,n=>{cursor=n;showTraffic()},()=>wide?flow.length-1:23);
+
+let selectedBar=0,failMs=10;
 const barButtons=Array.from({length:6},(_,i)=>{
  const b=document.createElement('button');
  b.innerHTML='<span class="column"><span class="count"></span></span><span class="bin"></span>';
@@ -624,30 +773,79 @@ const barButtons=Array.from({length:6},(_,i)=>{
  return b;
 });
 function sample(){
- const f=Number($('fail').value),tail=Number($('tail').value);
- const times=[10,150,200,300,400,tail];
- const counts=[f*10,...[200,500,200,80,20].map(n=>n*(100-f)/100)];
+ const f=+$('fail').value,tail=+$('tail').value,slow=+$('share').value;
+ const times=[failMs,150,200,300,400,tail];
+ const counts=[f*10,...[20,52-slow,20,8,slow].map(n=>n*(100-f)/10)];
  const success=1000-counts[0],onTime=success-counts[5];
  const mean=counts.reduce((s,n,i)=>s+n*times[i],0)/1000;
  let rank=Math.ceil(.95*success),q=1;
  while(rank>counts[q])rank-=counts[q++];
- put('fOut',f+'%');put('tOut',tail+' ms');
+ put('fOut',f+'%');put('tOut',tail+' ms');put('shareOut',slow+'%');
  put('mean',+mean.toFixed(2));put('p95',times[q]);put('ok',success/10+'%');put('timely',onTime/10+'%');
  $('timely').classList.toggle('danger',onTime<970);
- put('budget',success+' 次成功，其中 '+counts[5]+' 次超过 500 ms。按时成功 '+onTime+' ÷ 1,000 = '+onTime/10+'%，'+(onTime<970?'低于':'达到')+'本例的 97% 目标线。');
- const describe=i=>times[i]+' ms · '+(i?'成功':'快速失败')+' '+counts[i]+' 次，占全部请求的 '+counts[i]/10+'%';
- barButtons.forEach((b,i)=>{
+ $('budgetFill').style.width=onTime/10+'%';
+ $('budgetFill').style.background=onTime<970?'var(--red)':'var(--green)';
+ put('budget',success+' 次成功，其中 '+counts[5]+' 次超过 500 ms。按时成功 '+onTime+' ÷ 1,000 = '+onTime/10+'%。这批样本最多允许 30 次未达标，'+(onTime<970?'已超出 '+(970-onTime):'还剩 '+(onTime-970))+' 次。');
+ const describe=i=>times[i]+' ms · '+(i?'成功':failMs===10?'快速失败':'超时失败')+' '+counts[i]+' 次，占全部请求的 '+counts[i]/10+'%';
+ const order=[0,1,2,3,4,5].sort((a,b)=>times[a]-times[b]);
+ $('bars').style.setProperty('--boundary',order.filter(i=>times[i]<=500).length/6*100+'%');
+ order.forEach((i,j)=>{
+  const b=barButtons[i];
+  if($('bars').children[j]!==b)$('bars').insertBefore(b,$('bars').children[j]);
   b.setAttribute('aria-pressed',String(i===selectedBar));
-  b.setAttribute('aria-label',describe(i));
+  b.setAttribute('aria-label',describe(i)+(i===q?'，成功 P95':''));
+  b.classList.toggle('quantile',i===q);
   b.firstChild.style.height=counts[i]/10+'%';
   b.querySelector('.count').textContent=counts[i];
   b.lastChild.textContent=times[i];
  });
  put('barNote',describe(selectedBar));
 }
-$('fail').oninput=$('tail').oninput=sample;
-$('baseline').onclick=()=>{$('fail').value=0;$('tail').value=1400;sample()};
-sample();
+const failureMode=group('failureMode',i=>{failMs=i?3000:10;selectedBar=0;sample()});
+$('fail').oninput=$('tail').oninput=$('share').oninput=sample;
+$('baseline').onclick=()=>{$('fail').value=0;$('tail').value=1400;$('share').value=2;failureMode(0)};
+
+// All diagrams use actual CSS pixels so type stays readable on narrow screens.
+const color=c=>'var(--'+c+')';
+const path=(d,c='line',dash='',width=2)=>'<path d="'+d+'" fill="none" stroke="'+color(c)+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="'+(dash||'none')+'"/>';
+const dot=(x,y,c,r=4)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+color(c)+'"/>';
+const label=(x,y,txt,c='copy',anchor='middle')=>'<text x="'+x+'" y="'+y+'" fill="'+color(c)+'" text-anchor="'+anchor+'">'+txt+'</text>';
+function diagram(id,w,h,alt,body){
+ $(id).innerHTML='<svg role="img" aria-label="'+alt+'" viewBox="0 0 '+w+' '+h+'">'+body+'</svg>';
+}
+let routeIndex=1;
+function drawRoute(){
+ const i=routeIndex,w=$('route').clientWidth;
+ const backup=i===1||i===2,stopped=i>=3;
+ const nodes=['客户端','校验层','主模型','备用模型','返回'];
+ const x=j=>27+(w-54)*j/4;
+ const results=['正常交付','备用交付','返回错误','校验拦截','分派前撤销'];
+ const colors=[stopped?'muted':'green',i===4?'grid':stopped?'muted':'green',stopped?'grid':backup?'red':'green',backup?i===2?'red':'amber':'grid',stopped?'grid':i===2?'red':'green'];
+ let art='';
+ function edge(j,k,c,dashed=false){
+  const start=x(j)+10,end=x(k)-11;
+  art+=path('M'+start+' 50H'+end,c,dashed?'4 5':'')+path('M'+(end-5)+' 46l5 4 -5 4',c);
+ }
+ edge(0,1,colors[1]);edge(1,2,stopped?'grid':'green');
+ edge(2,3,backup?'amber':'grid',backup);
+ edge(3,4,backup?colors[4]:'grid');
+ if(i===0){
+  art+=path('M'+x(2)+' 61V84H'+x(4)+'V61m-4 5 4-5 4 5','green');
+  art+=label(x(3),103,'直接返回','green');
+ }else if(backup){
+  art+=label(x(2),82,'超时','red')+label(x(3),82,i===2?'失败':'切备用',i===2?'red':'amber')+label(x(4),82,i===2?'错误':'成功',colors[4]);
+ }else{
+  const pos=x(i===3?1:0);
+  art+=path('M'+pos+' 61V76m-6 0h12','muted')+label(Math.max(40,pos),98,results[i],'muted');
+ }
+ nodes.forEach((name,j)=>{
+  const c=colors[j];
+  art+=label(x(j),23,name,c==='grid'?'muted':'ink');
+  art+=c==='red'&&j!==4?path('M'+(x(j)-5)+' 45l10 10m0-10 -10 10',c,'',3):dot(x(j),50,c,6);
+ });
+ diagram('route',w,109,results[i]+'，'+(backup?'主模型超时，切到备用模型':stopped?'未调用模型':'主模型成功'),art);
+}
+
 group('cases',i=>{
  const [out,fallback,dep,account]=[
  ['ok','no','主 ok','入口记一次成功，计入分子和分母。主模型调用一次。'],
@@ -658,6 +856,14 @@ group('cases',i=>{
  ][i];
  $('labels').innerHTML='<code>outcome='+out+'</code><code>fallback='+fallback+'</code><code>dep · '+dep+'</code>';
  put('account',account);
+ routeIndex=i;
+ drawRoute();
+ all('#ledger .value').forEach((node,j)=>{
+  const add=[out==='ok',out==='ok'||out==='error',fallback==='yes'][j];
+  node.textContent=add?'+1':'不变';
+  node.classList.toggle('accent',add);
+  node.classList.toggle('unchanged',!add);
+ });
 },1);
 function capacity(){
  const ms=Number($('service').value),sec=Number($('duration').value);
@@ -666,33 +872,212 @@ function capacity(){
  put('sOut',ms+' ms');put('dOut',sec+' s');
  put('need',need);put('limit',round(cap));put('backlog',round(extra));
  put('occupied',Math.min(40,need)+' / 40');
- $('busy').style.width=Math.min(100,need/40*100)+'%';
- $('queueFill').style.width=extra/54+'%';
+ resetGate(ms,sec,need,extra);
  $('backlog').classList.toggle('danger',extra>0);
  put('queueResult','100 × '+ms/1000+' = '+need+' 个并发位。'+(extra?'实际只有 40 个。每秒约有 '+round(100-cap)+' 个请求来不及处理，'+sec+' 秒后约积压 '+round(extra)+' 个。':need===40?'刚好满载。模型里没有积压，线上稍有波动就会排队。':'还剩 '+(40-need)+' 个并发位，当前没有新增积压。'));
 }
 $('service').oninput=$('duration').oninput=capacity;
-$('normal').onclick=()=>{$('service').value=200;capacity()};
-capacity();
-group('guess',i=>{
- all('.extra').forEach(el=>el.hidden=false);
- $('traceAnswer').className='result';
- put('traceAnswer',[
- '网关外只有 60 + 50 = 110 ms，解释不了大部分差值。',
- '先查入口网关。它比应用早 510 ms 收到请求。',
- '模型的 260 ms 已经包含在应用的 340 ms 里。'
- ][i]+' 展开网关记录，发现请求在第 70 到 560 ms 等待转发，排了 490 ms。下一步查网关连接池和后端可用实例。');
-},-1);
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const gate=$('gate'),ctx=gate.getContext('2d');
+let simulation,paused=false,visible=false,frame=0,lastFrame=0;
+function resetGate(ms,sec,need,extra){
+ simulation={ms,sec,used:Math.min(40,need),extra,elapsed:motion.matches?sec:0,unit:Math.max(1,Math.ceil(extra/80))};
+ all('#speed button').forEach((el,i)=>el.setAttribute('aria-pressed',ms===[200,600][i]));
+ $('pause').hidden=motion.matches;
+ put('pause',paused?'继续':'暂停');
+ put('dotScale',extra?'每个红点约 '+simulation.unit+' 个等待请求':'入口无积压');
+ paintGate();
+ runGate();
+}
+function paintGate(){
+ const w=gate.clientWidth,h=164,ratio=devicePixelRatio;
+ if(!w)return;
+ if(gate.width!==Math.round(w*ratio)||gate.height!==Math.round(h*ratio)){
+  gate.width=Math.round(w*ratio);gate.height=Math.round(h*ratio);
+ }
+ const {ms,sec,used,extra,elapsed,unit}=simulation;
+ const style=getComputedStyle(gate),ink=name=>style.getPropertyValue('--'+name);
+ ctx.setTransform(ratio,0,0,ratio,0,0);
+ ctx.clearRect(0,0,w,h);
+ const dx=Math.min(28,w*.054),dy=21,start=w*.56-3.5*dx,end=start+7*dx;
+ const pos=r=>52+r*dy;
+ function bead(x,y,r,c){
+  ctx.fillStyle=ink(c);ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+ }
+ ctx.textAlign='center';ctx.font='13px sans-serif';ctx.fillStyle=ink('muted');
+ ctx.fillText('等待',start*.44,21);ctx.fillText('并发位',w*.56,21);ctx.fillText('完成',(w+end)/2+4,21);
+ ctx.fillStyle=ink('line');
+ for(const boundary of [start-dx*.6,end+dx*.6])ctx.fillRect(boundary,35,1,114);
+ const waiting=extra*elapsed/sec;
+ const gap=Math.min(10,(start-dx*.65-12)/10);
+ const queueWidth=Math.ceil(waiting/unit/8)*gap;
+ const t=elapsed*1000/ms;
+ for(let row=0;row<5;row++){
+  const y=pos(row),phase=(t*.35+row*.39)%1;
+  const runway=start-dx*.65-queueWidth-14;
+  if(runway>0)bead(5+phase*runway,y,3,'blue');
+  bead(end+dx*.6+5+phase*(w-end-dx*.6-10),y,3,'green');
+  for(let col=0;col<8;col++){
+   const x=start+col*dx;
+   ctx.strokeStyle=ink('grid');ctx.lineWidth=1;
+   ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.stroke();
+   if(col*5+row<used)bead(x+((t*.4+col*.25+row*.2)%1-.5)*4,y,4.5,'blue');
+  }
+ }
+ for(let n=0;n<Math.ceil(waiting/unit);n++){
+  bead(start-dx*.65-7-Math.floor(n/8)*gap,43+n%8*14,Math.min(3.5,gap*.39),'red');
+ }
+ const msg=elapsed.toFixed(1)+' s · 等待约 '+Math.round(waiting)+' 个';
+ if($('gateClock').textContent!==msg)put('gateClock',msg);
+}
+function runGate(){
+ cancelAnimationFrame(frame);
+ lastFrame=0;
+ if(visible&&!paused&&!motion.matches&&!document.hidden)frame=requestAnimationFrame(tickGate);
+}
+function tickGate(now){
+ const s=simulation;
+ s.elapsed=Math.min(s.sec,s.elapsed+(lastFrame?now-lastFrame:0)/1000);
+ lastFrame=now;
+ paintGate();
+ if(s.elapsed<s.sec)frame=requestAnimationFrame(tickGate);
+ else put('pause','重播');
+}
+$('pause').onclick=()=>{
+ if(simulation.elapsed>=simulation.sec){simulation.elapsed=0;paused=false}
+ else paused=!paused;
+ put('pause',paused?'继续':'暂停');runGate();
+};
+motion.addEventListener('change',()=>{paused=false;capacity()});
+document.addEventListener('visibilitychange',runGate);
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;runGate()}).observe(gate);
+group('speed',i=>{$('service').value=i?600:200;capacity()},1);
+
+const scenes=[
+ {
+  title:'应用只记到 340 ms，先查哪里？',
+  rows:[['调用方',0,1000],['入口网关',60,950,0],['应用处理',570,910,1],['模型调用',600,860,2]],
+  extra:[['入口排队',70,560,1]],
+  options:['外部网络','入口网关','模型推理'],correct:1,
+  answer:'入口网关在第 70 至 560 ms 等待转发，排队 490 ms。网关外只占 110 ms，模型耗时已包含在应用里。检查网关连接池和后端可用实例。'
+ },{
+  title:'客户端记了 960 ms，网关只看到最后一段。',
+  rows:[['调用方',0,1000],['本地 SDK',20,980,0],['网关记录',680,950,1],['应用处理',710,900,2]],
+  extra:[['首次尝试',30,230,1],['重试 1',300,500,1],['重试 2',640,970,1]],
+  options:['本地 SDK','网关排队','应用处理'],correct:0,
+  answer:'本地 SDK 静默重试了 2 次。前两次建连各等了 200 ms，退避又用了 70 和 140 ms。第三次才到网关。核对 SDK 的重试上限和总超时。'
+ },{
+  title:'下游调用用了 760 ms，执行只用了 180 ms。',
+  rows:[['调用方',0,1000],['应用处理',70,950,0],['下游调用',120,880,1],['远端执行',660,840,2]],
+  extra:[['连接池排队',130,640,2]],
+  options:['入口网关','远端执行','连接池'],correct:2,
+  answer:'应用发起下游调用后，先等了 510 ms 才拿到连接。远端执行只占 180 ms。检查池内连接数、上限和连接归还时间。'
+ }
+];
+group('sites',i=>{
+ const scene=scenes[i],rows=scene.rows.concat(scene.extra);
+ put('scene',scene.title);
+ $('traceAnswer').className='';put('traceAnswer','');
+ $('spans').innerHTML=rows.map(([name,a,b],n)=>
+  '<button '+(n>=scene.rows.length?'hidden':'')+'><span>'+name+'<small>'+(b-a)+' ms</small></span><span class="span"><i class="'+(n>=scene.rows.length?'hot':'')+'" style="left:'+a/10+'%;width:'+(b-a)/10+'%"></i></span></button>').join('');
+ function inspect(n){
+  const [name,a,b,parent]=rows[n];
+  put('timing',name+' · '+a+' 至 '+b+' ms · '+(parent===undefined?'最外层，未嵌套':'嵌套在'+rows[parent][0]+'内'));
+  all('#spans button').forEach((el,j)=>el.setAttribute('aria-pressed',j===n));
+ }
+ all('#spans button').forEach((el,n)=>{el.onclick=el.onfocus=el.onmouseenter=()=>inspect(n)});
+ inspect(0);
+ $('guess').innerHTML=scene.options.map(name=>'<button>'+name+'</button>').join('');
+ group('guess',n=>{
+  all('#spans button').forEach(el=>el.hidden=false);
+  inspect(scene.rows.length);
+  $('traceAnswer').className='result';
+  put('traceAnswer',(n===scene.correct?'方向选对了。':'先查'+scene.options[scene.correct]+'。')+scene.answer);
+ },-1);
+});
+
 const types=[
  ['同步 API · 实时识别','入口收到请求到完整响应写出，按成功和失败分开。对照调用方端到端 P95 和 500 ms 内成功率。','每秒入口请求数，另看图片大小分布。下游重试单独计数。','超时、系统拒绝、返回无效结果都记错误，另画降级率。','在途请求数对照并发上限，再看连接池等待和 GPU 使用率。','接口最后一次写出不代表用户收到。用同一追踪 ID 对照客户端计时。'],
  ['流式 Agent · SSE','首字时间 TTFT 从客户端发起到收到首个有效内容 token，排除建连、心跳、空事件。另看相邻内容间隔与完整结束耗时。','活跃会话数和全服务输出 Token 总吞吐。总吞吐 = 窗口内所有会话输出 token 数 ÷ 窗口秒数。','首字前失败、吐字中断、缺少正常结束事件分别计数，主动停止单列。','并发会话对照配额上限，另看每分钟 Token 配额余量、限流与多步 Agent 每会话调用步数（防循环烧穿配额）。','逐会话速度用首字之后的输出 token 数 ÷ 首字至末字秒数，再看分布，剔除无有效间隔的样本。总吞吐上涨时，单个用户仍可能读得更慢。若服务端已写出、客户端却成批收到，检查 Nginx 代理缓冲和流式刷新。'],
  ['异步队列 · 文档解析','入队到开始、开始到执行结束、入队到交付分开计时。另看最老等待任务年龄，即当前时刻减去最早仍在等待的任务入队时间。','每分钟入队、开始、完成、交付各多少件。用稳定任务标识去重，重试次数另记。','最终失败、超期未交付、死信任务分别统计，定位卡在哪个阶段。','等待深度、运行中任务数、在线 Worker 数和并发上限一起看。','Worker 全挂时，没有新任务开始或结束，排队和执行 P95 都可能没新样本。用独立于 Worker 的采集器读队列，盯住最老等待年龄、消费停滞和心跳。空队列单独标明。']
 ];
+let typeIndex=0,workerSeconds=0,workerFrame=0;
+function drawTimeline(){
+ const w=$('timeline').clientWidth,left=w<450?68:90,right=w-15;
+ const x=f=>left+(right-left)*f;
+ let art='';
+ function lane(name,y){
+  art+=label(0,y+4,name,'copy','start')+path('M'+left+' '+y+'H'+right,'line','',1);
+ }
+ function segment(a,b,y,c){
+  art+=path('M'+x(a)+' '+y+'H'+x(b),c,'',3)+dot(x(a),y,c)+dot(x(b),y,c);
+ }
+ let alt;
+ if(typeIndex===0){
+  lane('调用方',40);lane('服务端',91);
+  segment(0,1,40,'blue');segment(.2,.8,91,'green');
+  for(const f of [.2,.8])art+=path('M'+x(f)+' 41V85','muted','3 4',1);
+  art+=label(left,22,'发起','copy','start')+label(right,22,'收到完整响应','copy','end');
+  art+=label(x(.2),117,'入口收到')+label(x(.8),117,'写出完成');
+  alt='调用方从发起到收到完整响应，包含服务端从入口接收到写出完成的时间。';
+ }else if(typeIndex===1){
+  lane('直传',53);lane('缓冲后',95);
+  art+=path('M'+left+' 31v-5H'+x(.35)+'v5','blue','',1)+label(x(.175),18,'TTFT','blue');
+  art+=label(x(.68),22,'有效内容','green');
+  for(const f of [.35,.43,.51,.58,.71,.8,.88,.95])art+=path('M'+x(f)+' 45v16','green','',3);
+  for(const f of [.7,.72,.74,.76,.94,.96,.98,1])art+=path('M'+x(f)+' 87v16','amber','',3);
+  art+=dot(x(.13),53,'muted',3)+path('M'+x(.13)+' 58v8','muted','',1);
+  art+=label(x(.13),79,'心跳不计','muted')+label(right,124,'Nginx 缓冲后成批到达','amber','end');
+  alt='直传时首个有效内容决定 TTFT，心跳不算内容。开启代理缓冲后内容可能成批到达。';
+ }else{
+  const a=27,b=w-27;
+  for(const [f,name] of [[0,'入队'],[.35,'开始'],[.73,'完成'],[1,'交付']]){
+   const pos=a+(b-a)*f;
+   if(f<1)art+=path('M'+pos+' 41H'+(a+(b-a)*(f===0?.35:f===.35?.73:1)),f===0?'amber':f===.35?'blue':'green','',3);
+   art+=dot(pos,41,'ink')+label(pos,24,name);
+  }
+  art+=label(a+(b-a)*.175,65,'等待','amber')+label(a+(b-a)*.54,65,'执行','blue');
+  art+=path('M'+a+' 91v9H'+b+'v-9',workerSeconds?'red':'muted','',1.5);
+  art+=label(a,122,'最老未开工任务入队','muted','start')+label(b,122,'现在','muted','end');
+  art+=label(w/2,90,'等待年龄 '+(12+workerSeconds)+' s',workerSeconds?'red':'copy');
+  alt='上方为正常任务的交付阶段，下方单独测量仍在等待的最老任务年龄。';
+ }
+ diagram('timeline',w,138,alt,art);
+}
+function workerReadout(){
+ const off=workerSeconds>0;
+ put('age',(12+workerSeconds)+' s');
+ $('age').classList.toggle('danger',off);
+ put('fresh',off?'上次值 · 无新样本':'有新完成样本');
+ put('workerState',off?'离线 · 已停 '+workerSeconds+' 秒':'在线 4 · 正常消费');
+ drawTimeline();
+}
+function resetWorker(){
+ cancelAnimationFrame(workerFrame);workerSeconds=0;
+ put('down','模拟所有 Worker 宕机 5 分钟');
+ workerReadout();
+}
+$('down').onclick=()=>{
+ if(workerSeconds){resetWorker();return}
+ put('down','恢复初始状态');
+ const begin=performance.now();
+ function advance(now){
+  const elapsed=motion.matches?300:Math.min(300,Math.max(1,Math.floor((now-begin)/100)*10));
+  if(elapsed!==workerSeconds){workerSeconds=elapsed;workerReadout()}
+  if(elapsed<300)workerFrame=requestAnimationFrame(advance);
+ }
+ advance(begin);
+};
+
 let edited=false;
 $('promptText').oninput=()=>{edited=true;put('copyState','')};
 group('types',i=>{
  const t=types[i];
- $('typeBody').innerHTML='<h3 style="margin:22px 0 14px">'+t[0]+'</h3><dl>'+['延迟','流量','错误','饱和度'].map((key,j)=>'<div class="definition"><dt><b>'+key+'</b></dt><dd>'+t[j+1]+'</dd></div>').join('')+'</dl><p class="result">'+t[5]+'</p>';
+ put('typeTitle',t[0]);
+ typeIndex=i;
+ $('outage').hidden=i!==2;
+ resetWorker();
+ $('typeBody').innerHTML='<dl>'+['延迟','流量','错误','饱和度'].map((key,j)=>'<div class="definition"><dt><b>'+key+'</b></dt><dd>'+t[j+1]+'</dd></div>').join('')+'</dl><p class="result">'+t[5]+'</p>';
  if(!edited){
  $('promptText').value=[
  '请审查我的'+t[0]+'服务监控。以下是脱敏信息。',
@@ -705,16 +1090,54 @@ group('types',i=>{
  put('copyState','');
  }
 });
-const seen=new Set();
-group('faults',(i,b)=>{
- b.classList.add('seen');seen.add(i);put('found',seen.size+' / 4');
- put('critique',[
- '2.4 秒是已开始任务排了多久，还是仍在等的任务已经等了多久？改成“近 15 分钟开始执行的任务 · 入队到首次开工 P95”，旁边放最老等待年龄。',
- '计时到执行结束，还是用户拿到结果？用入队到交付的 P50、P95 和按时交付率，再分开排队与执行。尚未完成的任务不能悄悄漏掉。',
- 'HTTP 200 只能说明接口返回了这个状态码。接单成功也可能解析失败。追踪任务到最终交付，按业务码区分拒绝和系统失败。',
- '48 个算多吗？先说明在途是否含等待。若 48 个都在执行，上限 50 时只剩 2 个位置，上限 200 时还剩 152 个。'
- ][i]);
-},-1);
+const panels=[
+ ['Queue P95','2.4 s','已开始任务',[6,5,7,5,9,8,14,9,13,12,17,22,16,20,24],'哪些任务进入了计算，重试会重新计时吗？写清“近 15 分钟首次开工的任务，入队到首次开工 P95”。旁边放最老等待年龄。'],
+ ['平均耗时','620 ms','完成任务',[17,22,20,21,17,16,9,15,12,14,16,20,14,12,10],'从开始执行还是入队算起？交付用时要量到用户拿到结果，再看分位数和按时交付率。'],
+ ['首次入队','128 件/分','按任务去重',[9,12,15,13,14,13,11,15,18,21,16,14,15,17,16],'每分钟首次入队的不同任务数，窗口、单位和去重方式都清楚。它能回答有多少新任务进来。'],
+ ['HTTP 200','100%','接单接口',[22,22,22,22,22,22,22,22,22,22,22,22,22,22,22],'HTTP 200 只说明接单接口的状态码。解析可能在稍后失败，应该跟到最终交付。'],
+ ['在途任务','48','当前数量',[4,7,5,9,7,6,9,10,11,15,13,17,20,21,24],'在途含等待吗？若 48 个都在执行，上限 50 时只剩 2 个位置，上限 200 时还剩 152 个。']
+];
+const chosen=new Set(),validPanel=2;
+let graded=false;
+const cards=panels.map(([name,val,scope,data],i)=>{
+ const b=document.createElement('button');
+ const line=data.map((v,j)=>(j?'L':'M')+(j*10+2)+' '+(30-v)).join('');
+ b.innerHTML=name+'<span class="value">'+val+'</span><small>'+scope+'</small><svg aria-hidden="true" viewBox="0 0 144 33" preserveAspectRatio="none">'+path('M2 31H142','grid','',1)+path(line,'blue','',1.8)+dot(142,30-data.at(-1),'blue',2)+'</svg>';
+ b.onclick=()=>{
+  if(graded){
+   put('critique',(i===validPanel?'口径完整。':'需要追问。')+panels[i][4]);
+   cards.forEach((el,j)=>el.classList.toggle('reading',i===j));
+   return;
+  }
+  if(chosen.has(i))chosen.delete(i);
+  else if(chosen.size===4){put('found','已选满，先取消一项');return}
+  else chosen.add(i);
+  updateQuiz();
+ };
+ $('faults').append(b);
+ return b;
+});
+function updateQuiz(){
+ cards.forEach((b,i)=>{
+  b.className=graded?(i===validPanel?'qualified':'fault'):'';
+  b.setAttribute('aria-pressed',chosen.has(i));
+  b.setAttribute('aria-label',panels[i].slice(0,3).join('，')+(graded?(i===validPanel?'，口径完整':'，需追问'):''));
+ });
+ $('check').disabled=!graded&&chosen.size!==4;
+ put('check',graded?'重新作答':'核对答案');
+ put('found',graded?'找对 '+(chosen.has(validPanel)?3:4)+' / 4':'已选 '+chosen.size+' / 4');
+ $('critique').hidden=!graded;
+}
+$('check').onclick=()=>{
+ graded=!graded;
+ if(graded){
+  const missed=panels.findIndex((_,i)=>!chosen.has(i));
+  put('critique',(missed===validPanel?'四处都找到了。':'漏选了“'+panels[missed][0]+'”。')+'“首次入队”按任务去重，口径完整。点各项查看理由。');
+ }else chosen.clear();
+ updateQuiz();
+};
+updateQuiz();
+
 $('copy').onclick=async()=>{
  const field=$('promptText');
  let ok=false;
@@ -722,6 +1145,10 @@ $('copy').onclick=async()=>{
  catch{field.focus();field.select();try{ok=document.execCommand('copy')}catch{}}
  put('copyState',ok?'已复制':'文本已选中，请用系统复制功能');
 };
+const diagrams=new ResizeObserver(()=>{drawRoute();drawTimeline();paintGate()});
+['timeline','route','gate'].forEach(id=>diagrams.observe($(id)));
+mode.addEventListener('change',paintGate);
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paintGate);
 let lastWidth=0;
 new ResizeObserver(()=>{
  const width=incident.clientWidth;
