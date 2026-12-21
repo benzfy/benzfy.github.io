@@ -1,2845 +1,734 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="light dark" />
-<meta name="description" content="面向算法与 AI 应用工程师的服务监控简明交互指南：通过 5 个可操作实验、1 个看板找茬小游戏、3 套服务模板与最小埋点/PromQL 示例，搞懂延迟、错误、降级与饱和度。" />
-<meta property="og:title" content="服务监控到底该看什么？—— 算法与 AI 服务简明交互指南" />
-<meta property="og:description" content="看板一片全绿，用户却在投诉？用 5 个可交互实验和 1 个看板找茬游戏，快速建立清晰的服务监控直觉。" />
-<meta property="og:type" content="article" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23204fcb'/%3E%3Cpath d='M5 20h5l3-9 5 13 3-7h6' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-<title>服务监控到底该看什么？｜算法与 AI 服务简明交互指南</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="从一次推荐接口灰度开始，动手拆开成功和失败、推演队列积压、读懂单次 Trace，给自己的 AI 服务搭一张能用的监控看板。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232452ee'/%3E%3Cpath d='M3 17H9L13 7L18 25L22 13L25 17H29' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+<title>服务监控到底该看什么？</title>
+<script>
+try{const t=localStorage.getItem('monitor-color');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch{}
+</script>
 <style>
-:root {
-  --paper: #fdfdfb;
-  --surface: #f5f6f8;
-  --surface-2: #eceff4;
-  --card: #ffffff;
-  --ink: #161b26;
-  --body: #2c3444;
-  --muted: #5d677a;
-  --line: #dce1ea;
-  --line-strong: #c5cedd;
-  --blue: #204fcb;
-  --blue-soft: rgba(32, 79, 203, 0.09);
-  --green: #117a43;
-  --green-soft: rgba(17, 122, 67, 0.11);
-  --amber: #b45309;
-  --amber-soft: rgba(180, 83, 9, 0.11);
-  --red: #c62828;
-  --red-soft: rgba(198, 40, 40, 0.10);
-  --purple: #6d28d9;
-  --purple-soft: rgba(109, 40, 217, 0.10);
-  --gray-bar: #8592a6;
-  --code-bg: #f1f4f9;
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.04);
-  --radius: 12px;
-  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  --bar-h: 58px;
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #11151d;
-    --surface: #171c27;
-    --surface-2: #1f2634;
-    --card: #161b25;
-    --ink: #eef2fa;
-    --body: #d3dbe8;
-    --muted: #98a4ba;
-    --line: #283142;
-    --line-strong: #3a465c;
-    --blue: #6fa0ff;
-    --blue-soft: rgba(111, 160, 255, 0.14);
-    --green: #38c97a;
-    --green-soft: rgba(56, 201, 122, 0.14);
-    --amber: #f5a524;
-    --amber-soft: rgba(245, 165, 36, 0.14);
-    --red: #f87171;
-    --red-soft: rgba(248, 113, 113, 0.14);
-    --purple: #a78bfa;
-    --purple-soft: rgba(167, 139, 250, 0.15);
-    --gray-bar: #6b788e;
-    --code-bg: #1c2331;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.25);
-    color-scheme: dark;
-  }
-}
-
-:root[data-theme="dark"] {
-  --paper: #11151d;
-  --surface: #171c27;
-  --surface-2: #1f2634;
-  --card: #161b25;
-  --ink: #eef2fa;
-  --body: #d3dbe8;
-  --muted: #98a4ba;
-  --line: #283142;
-  --line-strong: #3a465c;
-  --blue: #6fa0ff;
-  --blue-soft: rgba(111, 160, 255, 0.14);
-  --green: #38c97a;
-  --green-soft: rgba(56, 201, 122, 0.14);
-  --amber: #f5a524;
-  --amber-soft: rgba(245, 165, 36, 0.14);
-  --red: #f87171;
-  --red-soft: rgba(248, 113, 113, 0.14);
-  --purple: #a78bfa;
-  --purple-soft: rgba(167, 139, 250, 0.15);
-  --gray-bar: #6b788e;
-  --code-bg: #1c2331;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.25);
-  color-scheme: dark;
-}
-
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar-h) + 20px); }
-body {
-  margin: 0;
-  background: var(--paper);
-  color: var(--body);
-  font-family: var(--sans);
-  font-size: 16px;
-  line-height: 1.75;
-  -webkit-font-smoothing: antialiased;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-}
-
-a { color: var(--blue); text-decoration: none; }
-a:hover { text-decoration: underline; }
-:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
-.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-code, .pill-code {
-  font-family: var(--mono);
-  font-size: 0.86em;
-  background: var(--code-bg);
-  border: 1px solid var(--line);
-  padding: 1px 6px;
-  border-radius: 5px;
-  color: var(--ink);
-}
-
-/* Sticky Top Header */
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  background: color-mix(in srgb, var(--paper) 90%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
-}
-
-.topbar-inner {
-  max-width: 1140px;
-  margin: 0 auto;
-  padding: 0 20px;
-  height: var(--bar-h);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 700;
-  font-size: 15px;
-  color: var(--ink);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.brand:hover { text-decoration: none; color: var(--blue); }
-
-.top-links {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  font-size: 13.5px;
-  color: var(--muted);
-}
-.top-links a { color: var(--muted); font-weight: 500; }
-.top-links a:hover { color: var(--ink); text-decoration: none; }
-
-.theme-btn {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 11px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 13px;
-  font-family: var(--sans);
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.theme-btn:hover { border-color: var(--blue); }
-
-.progress-line {
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  height: 2px;
-  width: 100%;
-  background: var(--blue);
-  transform-origin: left;
-  transform: scaleX(0);
-}
-
-@media (max-width: 780px) {
-  .top-links { display: none; }
-}
-
-/* Main Page Layout (Sidebar TOC on wide screens) */
-.shell {
-  max-width: 1140px;
-  margin: 0 auto;
-  padding: 28px 20px 64px;
-  display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
-  gap: 44px;
-  align-items: start;
-}
-
-.toc {
-  position: sticky;
-  top: calc(var(--bar-h) + 24px);
-  font-size: 13.5px;
-}
-.toc-title {
-  font-size: 11.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  margin: 0 0 10px;
-  padding-left: 10px;
-}
-.toc a {
-  display: block;
-  padding: 6px 10px;
-  border-left: 2px solid transparent;
-  color: var(--muted);
-  line-height: 1.4;
-  border-radius: 0 6px 6px 0;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
-}
-.toc a:hover { color: var(--ink); text-decoration: none; background: var(--surface); }
-.toc a.current {
-  color: var(--blue);
-  border-left-color: var(--blue);
-  background: var(--blue-soft);
-  font-weight: 600;
-}
-
-.main {
-  min-width: 0;
-  max-width: 840px;
-}
-
-@media (max-width: 1080px) {
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 860px;
-    padding: 22px 18px 56px;
-  }
-  .toc { display: none; }
-  .main { max-width: none; }
-}
-
-@media (max-width: 520px) {
-  .shell { padding: 18px 16px 48px; }
-  body { font-size: 15.5px; }
-}
-
-/* Typography & Sections */
-.kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--blue);
-  background: var(--blue-soft);
-  padding: 4px 12px;
-  border-radius: 999px;
-  margin-bottom: 14px;
-}
-
-h1 {
-  margin: 0 0 12px;
-  font-size: clamp(28px, 4.4vw, 40px);
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-  color: var(--ink);
-  font-weight: 800;
-}
-
-.hero-sub {
-  margin: 0 0 22px;
-  font-size: 17px;
-  color: var(--muted);
-  max-width: 680px;
-}
-
-section {
-  margin-top: 48px;
-  scroll-margin-top: calc(var(--bar-h) + 20px);
-}
-
-.sec-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-
-.sec-num {
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--blue);
-  background: var(--blue-soft);
-  padding: 2px 9px;
-  border-radius: 6px;
-  flex-shrink: 0;
-}
-
-h2 {
-  margin: 0;
-  font-size: clamp(21px, 2.8vw, 25px);
-  line-height: 1.3;
-  color: var(--ink);
-  font-weight: 750;
-  letter-spacing: -0.015em;
-}
-
-.sec-lead {
-  margin: 0 0 18px;
-  color: var(--muted);
-  font-size: 15.5px;
-}
-
-h3 {
-  margin: 0 0 8px;
-  font-size: 17.5px;
-  line-height: 1.35;
-  color: var(--ink);
-  font-weight: 700;
-}
-
-/* Cards, Tags & Buttons */
-.card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 20px;
-  box-shadow: var(--shadow);
-}
-
-.surface-box {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 16px 18px;
-}
-
-.tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 9px;
-  font-size: 12px;
-  font-weight: 700;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-.tag-blue { background: var(--blue-soft); color: var(--blue); }
-.tag-green { background: var(--green-soft); color: var(--green); }
-.tag-amber { background: var(--amber-soft); color: var(--amber); }
-.tag-red { background: var(--red-soft); color: var(--red); }
-.tag-gray { background: var(--surface-2); color: var(--muted); }
-
-.btn-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.btn {
-  appearance: none;
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
-  color: var(--ink);
-  padding: 8px 13px;
-  border-radius: 9px;
-  font-size: 13.5px;
-  font-weight: 600;
-  font-family: var(--sans);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  line-height: 1.35;
-}
-.btn:hover { border-color: var(--blue); color: var(--blue); }
-.btn.active, .btn[aria-pressed="true"] {
-  background: var(--blue);
-  color: #ffffff;
-  border-color: var(--blue);
-}
-.btn-lg {
-  padding: 10px 18px;
-  font-size: 14.5px;
-}
-
-.callout {
-  padding: 13px 16px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  border-left-width: 4px;
-  font-size: 14.5px;
-  line-height: 1.65;
-}
-.callout.info { background: var(--blue-soft); border-left-color: var(--blue); }
-.callout.ok { background: var(--green-soft); border-left-color: var(--green); }
-.callout.warn { background: var(--amber-soft); border-left-color: var(--amber); }
-.callout.danger { background: var(--red-soft); border-left-color: var(--red); }
-
-.takeaway-strip {
-  margin-top: 12px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: var(--surface);
-  border: 1px dashed var(--line-strong);
-  font-size: 13.5px;
-  color: var(--ink);
-}
-.takeaway-strip b { color: var(--blue); }
-
-/* Opening Hook Quiz */
-.hook-card {
-  border: 1px solid var(--line-strong);
-  border-top: 4px solid var(--blue);
-  margin-bottom: 22px;
-}
-.hook-metric-compare {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin: 14px 0 16px;
-  padding: 14px 16px;
-  background: var(--surface);
-  border-radius: 10px;
-  border: 1px solid var(--line);
-}
-.hm-num { font-size: 26px; font-weight: 800; color: var(--ink); }
-.hm-arrow { font-size: 20px; color: var(--green); font-weight: 800; }
-.hm-after { font-size: 26px; font-weight: 800; color: var(--green); }
-
-.hook-reveal {
-  display: none;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-}
-.hook-reveal.open { display: block; }
-
-/* TL;DR 3 sentences + 3 telemetry pills */
-.tldr-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 14px;
-}
-@media (max-width: 720px) { .tldr-grid { grid-template-columns: 1fr; } }
-.tldr-item {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 14px;
-  font-size: 14px;
-}
-.tldr-item strong { display: block; color: var(--ink); margin-bottom: 4px; font-size: 15px; }
-
-.pillars-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 13.5px;
-}
-.pillar-chip {
-  background: var(--card);
-  border: 1px solid var(--line);
-  padding: 6px 12px;
-  border-radius: 999px;
-}
-.pillar-chip b { color: var(--ink); }
-
-.grid-2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-@media (max-width: 680px) { .grid-2 { grid-template-columns: 1fr; } }
-
-/* Layered Dashboard Hierarchy Diagram */
-.layer-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 16px 0;
-}
-.layer-row {
-  display: grid;
-  grid-template-columns: 124px 1fr auto;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--card);
-  font-size: 14px;
-}
-.layer-row.l1 { border-left: 4px solid var(--red); }
-.layer-row.l2 { border-left: 4px solid var(--amber); }
-.layer-row.l3 { border-left: 4px solid var(--blue); }
-.layer-row.l4 { border-left: 4px solid var(--gray-bar); }
-@media (max-width: 640px) {
-  .layer-row { grid-template-columns: 1fr; gap: 6px; }
-}
-
-/* Lab Shared Styles */
-.lab {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 20px;
-  box-shadow: var(--shadow);
-  margin-top: 14px;
-}
-.lab-eyebrow {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--blue);
-  letter-spacing: 0.04em;
-  margin-bottom: 4px;
-}
-
-/* Lab A: Three Zeros + 6h vs 7d */
-.zero-cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 14px;
-}
-@media (max-width: 640px) { .zero-cards { grid-template-columns: 1fr; } }
-.zero-stat {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 12px 14px;
-}
-.zero-stat .zl { font-size: 12.5px; color: var(--muted); }
-.zero-stat .zv { font-size: 22px; font-weight: 800; color: var(--ink); margin-top: 2px; }
-
-.switch-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-radius: 9px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  margin-bottom: 14px;
-  user-select: none;
-}
-.switch-row input { width: 17px; height: 17px; accent-color: var(--red); cursor: pointer; }
-
-.trend-box {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-.trend-svg-wrap {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin-bottom: 10px;
-}
-.trend-svg-wrap svg { width: 100%; height: 148px; display: block; }
-
-/* Lab B: Latency Interactive Controls + Linear Clamped Bars */
-.ctrl-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 14px;
-  padding: 12px 14px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
-@media (max-width: 680px) { .ctrl-grid { grid-template-columns: 1fr; } }
-.ctrl-item label {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
-  margin-bottom: 5px;
-}
-.ctrl-item input[type="range"] { width: 100%; accent-color: var(--blue); cursor: pointer; }
-
-.bar-stage {
-  position: relative;
-  height: 220px;
-  padding: 36px 10px 28px 46px;
-  background: var(--surface);
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  margin-bottom: 10px;
-}
-.y-axis-tick {
-  position: absolute;
-  left: 6px;
-  font-size: 10.5px;
-  font-family: var(--mono);
-  color: var(--muted);
-  transform: translateY(50%);
-}
-.y-grid-line {
-  position: absolute;
-  left: 44px;
-  right: 10px;
-  border-top: 1px dotted var(--line-strong);
-  pointer-events: none;
-}
-.slo-ref-line {
-  position: absolute;
-  left: 44px;
-  right: 10px;
-  border-top: 1.5px dashed var(--green);
-  pointer-events: none;
-  z-index: 2;
-}
-.slo-ref-tag {
-  position: absolute;
-  right: 4px;
-  top: -18px;
-  font-size: 10.5px;
-  font-family: var(--mono);
-  font-weight: 700;
-  color: var(--green);
-  background: var(--card);
-  padding: 0 5px;
-  border-radius: 4px;
-  border: 1px solid var(--line);
-}
-.avg-ref-line {
-  position: absolute;
-  left: 44px;
-  right: 10px;
-  border-top: 2px dashed var(--amber);
-  pointer-events: none;
-  z-index: 3;
-  transition: bottom 0.25s ease;
-}
-.avg-ref-tag {
-  position: absolute;
-  left: 4px;
-  top: -21px;
-  font-size: 11px;
-  font-family: var(--mono);
-  font-weight: 700;
-  color: var(--amber);
-  background: var(--card);
-  padding: 1px 6px;
-  border-radius: 4px;
-  border: 1px solid var(--line);
-  white-space: nowrap;
-}
-
-.req-col {
-  flex: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  position: relative;
-  cursor: pointer;
-  z-index: 2;
-}
-.req-bar {
-  width: 100%;
-  max-width: 24px;
-  border-radius: 4px 4px 0 0;
-  transition: height 0.25s ease, background-color 0.2s;
-  position: relative;
-}
-.req-bar.ok { background: var(--blue); }
-.req-bar.slow { background: var(--amber); }
-.req-bar.err { background: var(--red); }
-.req-bar.capped {
-  border-top: 3px double var(--paper);
-}
-.req-col.selected .req-bar {
-  outline: 2px solid var(--ink);
-  outline-offset: 1px;
-}
-.req-cap-label {
-  position: absolute;
-  top: -19px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 9px;
-  font-weight: 800;
-  font-family: var(--mono);
-  color: var(--red);
-  white-space: nowrap;
-  letter-spacing: -0.03em;
-}
-.req-bar.slow .req-cap-label { color: var(--amber); }
-
-.req-pin {
-  position: absolute;
-  bottom: 4px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 9.5px;
-  font-weight: 800;
-  font-family: var(--mono);
-  padding: 1px 3px;
-  border-radius: 3px;
-  background: rgba(0, 0, 0, 0.55);
-  color: #ffffff;
-  pointer-events: none;
-}
-.req-idx {
-  position: absolute;
-  bottom: -21px;
-  font-size: 10.5px;
-  font-family: var(--mono);
-  color: var(--muted);
-}
-
-.bar-inspector {
-  font-size: 13px;
-  color: var(--muted);
-  margin-bottom: 12px;
-  min-height: 22px;
-}
-.bar-inspector b { color: var(--ink); }
-
-.stat-5 {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 12px;
-}
-@media (max-width: 720px) { .stat-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.stat-box {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 9px 10px;
-}
-.stat-box .sl { font-size: 11.5px; color: var(--muted); line-height: 1.3; margin-bottom: 3px; }
-.stat-box .sv { font-size: 16.5px; font-weight: 800; color: var(--ink); }
-
-/* Lab C: 3 Orthogonal Dimensions */
-.dim-pills {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 16px;
-}
-@media (max-width: 680px) { .dim-pills { grid-template-columns: 1fr; } }
-.dim-card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 10px 12px;
-  font-size: 13px;
-}
-.dim-card strong { display: block; color: var(--ink); margin-bottom: 3px; }
-
-.mock-panel {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 14px;
-}
-.mock-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-  margin-bottom: 8px;
-}
-.big-num { font-size: 26px; font-weight: 800; line-height: 1.2; margin-bottom: 10px; }
-.seg-bar {
-  display: flex;
-  height: 18px;
-  border-radius: 6px;
-  overflow: hidden;
-  background: var(--surface-2);
-  margin-bottom: 10px;
-}
-.seg { height: 100%; transition: width 0.3s ease; }
-.seg-ok { background: var(--green); }
-.seg-biz { background: var(--gray-bar); }
-.seg-fb { background: var(--amber); }
-.seg-err { background: var(--red); }
-
-.legend-row { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12.5px; color: var(--muted); }
-.leg-item { display: inline-flex; align-items: center; gap: 5px; }
-.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-.formula-note {
-  margin-top: 8px;
-  padding: 7px 10px;
-  border-radius: 6px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--muted);
-}
-
-/* Lab D: Little's Law & Queue Buildup */
-.little-eq {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 12px 14px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  margin-bottom: 14px;
-  font-size: 14.5px;
-}
-.eq-box {
-  padding: 4px 10px;
-  border-radius: 7px;
-  background: var(--card);
-  border: 1px solid var(--line-strong);
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.gauge-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 14px;
-  margin-bottom: 12px;
-}
-.g-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
-  font-size: 13.5px;
-  margin-bottom: 5px;
-}
-.g-head b { white-space: nowrap; flex-shrink: 0; color: var(--ink); }
-.g-track {
-  position: relative;
-  height: 12px;
-  background: var(--surface-2);
-  border-radius: 999px;
-  overflow: hidden;
-}
-.g-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease, background-color 0.2s; }
-
-/* Lab E: Blind Trace Drill-Down (Fixed 1200ms Axis) */
-.wf-wrap {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 14px;
-  margin-bottom: 14px;
-}
-.wf-axis {
-  display: grid;
-  grid-template-columns: 165px 1fr 68px;
-  gap: 10px;
-  font-size: 11px;
-  font-family: var(--mono);
-  color: var(--muted);
-  margin-bottom: 8px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--line);
-}
-.wf-ticks { display: flex; justify-content: space-between; }
-.wf-row {
-  display: grid;
-  grid-template-columns: 165px 1fr 68px;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 9px;
-  font-size: 13.5px;
-}
-.wf-row:last-child { margin-bottom: 0; }
-.wf-track {
-  position: relative;
-  height: 22px;
-  background: var(--surface-2);
-  border-radius: 5px;
-  overflow: hidden;
-}
-.wf-bar {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  border-radius: 4px;
-  transition: left 0.3s ease, width 0.3s ease, background-color 0.2s;
-}
-.wf-val { text-align: right; font-weight: 700; font-size: 13px; color: var(--ink); }
-
-@media (max-width: 600px) {
-  .wf-axis, .wf-row { grid-template-columns: 112px 1fr 56px; gap: 6px; font-size: 12px; }
-}
-
-.quiz-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 10px 0 12px;
-}
-
-/* Chapter 6: Service Blueprints + Code Details */
-.tab-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-.tab-btn {
-  appearance: none;
-  border: 1px solid var(--line-strong);
-  background: var(--card);
-  color: var(--ink);
-  padding: 9px 15px;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 700;
-  font-family: var(--sans);
-  cursor: pointer;
-}
-.tab-btn[aria-selected="true"] {
-  background: var(--blue);
-  color: #ffffff;
-  border-color: var(--blue);
-}
-
-.mini-dash {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
-}
-@media (max-width: 640px) { .mini-dash { grid-template-columns: 1fr; } }
-.mini-chart {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 11px 13px;
-}
-.mc-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink);
-  margin-bottom: 6px;
-}
-.mc-svg { width: 100%; height: 86px; display: block; }
-
-.spec-table-wrap {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  overflow: hidden;
-  margin-bottom: 14px;
-}
-.spec-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-  background: var(--card);
-}
-.spec-table th, .spec-table td {
-  text-align: left;
-  padding: 11px 13px;
-  border-bottom: 1px solid var(--line);
-  vertical-align: top;
-}
-.spec-table th {
-  background: var(--surface);
-  font-size: 12.5px;
-  color: var(--muted);
-  font-weight: 700;
-}
-.spec-table tr:last-child td { border-bottom: none; }
-
-/* Responsive stack for mobile (zero horizontal overflow!) */
-@media (max-width: 640px) {
-  .spec-table thead { display: none; }
-  .spec-table, .spec-table tbody, .spec-table tr, .spec-table td { display: block; width: 100%; }
-  .spec-table tr { padding: 10px 12px; border-bottom: 1px solid var(--line); }
-  .spec-table tr:last-child { border-bottom: none; }
-  .spec-table td { border: none; padding: 3px 0; }
-  .spec-table td::before {
-    content: attr(data-label);
-    display: inline-block;
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--muted);
-    margin-right: 6px;
-  }
-}
-
-details.code-fold {
-  margin-top: 16px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-details.code-fold summary {
-  padding: 14px 18px;
-  font-weight: 700;
-  font-size: 15px;
-  color: var(--ink);
-  cursor: pointer;
-  background: var(--surface);
-  list-style: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-details.code-fold summary::-webkit-details-marker { display: none; }
-details.code-fold summary::after {
-  content: "展开示例 ▾";
-  font-size: 12.5px;
-  color: var(--blue);
-  font-weight: 600;
-}
-details.code-fold[open] summary::after { content: "收起 ▴"; }
-.code-fold-body { padding: 16px 18px; }
-pre.code-block {
-  margin: 8px 0 14px;
-  padding: 14px;
-  background: var(--code-bg);
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  font-family: var(--mono);
-  font-size: 13px;
-  line-height: 1.6;
-  overflow-x: auto;
-  color: var(--ink);
-}
-
-/* Chapter 7: Spot-the-Bug Dashboard Game */
-.game-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 14px;
-}
-@media (max-width: 720px) { .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 480px) { .game-grid { grid-template-columns: 1fr; } }
-
-.bug-card {
-  appearance: none;
-  text-align: left;
-  width: 100%;
-  font-family: var(--sans);
-  background: var(--surface);
-  border: 2px solid var(--line);
-  border-radius: 10px;
-  padding: 13px;
-  cursor: pointer;
-  transition: border-color 0.15s, transform 0.15s, background 0.15s;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.bug-card:hover { border-color: var(--blue); transform: translateY(-1px); }
-.bug-card.found-bug { border-color: var(--red); background: var(--red-soft); }
-.bug-card.found-ok { border-color: var(--green); background: var(--green-soft); }
-.bug-title { font-size: 12.5px; color: var(--muted); font-weight: 700; display: flex; justify-content: space-between; gap: 6px; }
-.bug-val { font-size: 21px; font-weight: 800; color: var(--ink); }
-.bug-sub { font-size: 12px; color: var(--muted); }
-
-/* Alert Tiers Table + Checklist + Prompt */
-.tier-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 18px;
-}
-@media (max-width: 680px) { .tier-grid { grid-template-columns: 1fr; } }
-.tier-card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-top: 3px solid var(--line-strong);
-  border-radius: 10px;
-  padding: 14px;
-  font-size: 14px;
-}
-.tier-card.p1 { border-top-color: var(--red); }
-.tier-card.p2 { border-top-color: var(--amber); }
-.tier-card.p3 { border-top-color: var(--blue); }
-.tier-card strong { display: block; color: var(--ink); margin-bottom: 5px; font-size: 14.5px; }
-
-.check-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
-.check-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 11px 14px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  cursor: pointer;
-  font-size: 14.5px;
-}
-.check-item:hover { border-color: var(--blue); }
-.check-item.checked { background: var(--green-soft); border-color: var(--green); }
-.check-item input { margin-top: 4px; width: 17px; height: 17px; accent-color: var(--green); cursor: pointer; flex-shrink: 0; }
-
-.progress-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink);
-  margin-bottom: 7px;
-}
-.progress-track { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-bottom: 12px; }
-.progress-fill { height: 100%; width: 0%; background: var(--green); transition: width 0.25s ease; }
-
-.prompt-card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  overflow: hidden;
-  background: var(--card);
-}
-.prompt-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 11px 16px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.prompt-pre {
-  margin: 0;
-  padding: 16px;
-  background: var(--code-bg);
-  font-family: var(--mono);
-  font-size: 12.8px;
-  line-height: 1.65;
-  white-space: pre-wrap;
-  word-break: break-word;
-  color: var(--ink);
-}
-
-footer {
-  margin-top: 52px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-  font-size: 13.5px;
-  color: var(--muted);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.ref-links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+:root{
+ color-scheme:light;
+ --paper:#fcfcf9;--card:#fff;--ink:#161d2a;--copy:#394252;--muted:#626c7d;--line:#dce0e6;--wash:#f2f4f7;
+ --blue:#234ee7;--pale:#edf2ff;--red:#bf3f24;--alert:#fff0e9;--green:#00765b;--grid:#d4dbeb;
+ --mono:"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+ --sans:"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+ --head:70px
+}
+:root[data-theme=dark]{color-scheme:dark;--paper:#12151b;--card:#181d26;--ink:#f3f5fe;--copy:#d0d6e3;--muted:#a4afc4;--line:#333b49;--wash:#202733;--blue:#89a8ff;--pale:#1d2b4b;--red:#ff9474;--alert:#3b2524;--green:#6edad0;--grid:#334057}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme]){color-scheme:dark;--paper:#12151b;--card:#181d26;--ink:#f3f5fe;--copy:#d0d6e3;--muted:#a4afc4;--line:#333b49;--wash:#202733;--blue:#89a8ff;--pale:#1d2b4b;--red:#ff9474;--alert:#3b2524;--green:#6edad0;--grid:#334057}
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:calc(var(--head) + 28px);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--copy);font:17px/1.85 var(--sans);-webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,h4,p,figure,pre,dl,dd{margin:0}
+h1,h2,h3,h4,b,strong,summary{color:var(--ink)}
+h1,h2,h3{line-height:1.35;text-wrap:balance}
+h2{font-size:clamp(28px,3vw,38px);letter-spacing:-.035em;margin:10px 0 18px}
+h3{font-size:22px;margin:36px 0 12px}
+p+p{margin-top:14px}
+svg{display:block;max-width:100%}
+button,input,select{font:inherit;color:inherit;accent-color:var(--blue)}
+button,summary,a,select,input[type=range]{cursor:pointer;touch-action:manipulation}
+button,select{border:0;background:none;padding:0;font-size:14px;line-height:1.45;transition:background .2s,color .2s,transform .2s}
+button:active{transform:translateY(1px)}
+a:hover,button:hover,summary:hover{color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+::selection{background:var(--blue);color:var(--paper)}
+[hidden]{display:none!important}
+.skip{position:fixed;top:-150px;left:8px;background:var(--card);padding:10px;z-index:10}
+.skip:focus{top:8px}
+.wrap{width:min(1140px,89%);margin-inline:auto}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--line);z-index:6}
+header .wrap,.row,.brand,.actions,.tools,.primary,.eyebrow,.inline,.quick{display:flex;align-items:center}
+header .wrap{height:var(--head);justify-content:space-between}
+.brand{font-size:18px;font-weight:700;color:var(--ink);gap:11px;letter-spacing:-.025em}
+.brand svg{width:36px;color:var(--blue)}
+.tools,.quick{font-size:14px;gap:28px}
+.tools button{height:42px;min-width:40px;display:grid;place-items:center}
+#theme{position:relative;display:flex;align-items:center;gap:7px;font-size:13px}
+#theme select{position:absolute;inset:0;width:100%;opacity:0}
+#theme:focus-within{outline:2px solid var(--blue);outline-offset:5px}
+#theme svg{width:18px;height:18px}
+#menuBtn,#drawer{display:none}
+#progress{position:absolute;bottom:-1px;height:2px;background:var(--blue);width:100%;transform:scaleX(0);transform-origin:left}
+.hero{display:grid;grid-template-columns:.94fr 1.06fr;align-items:center;gap:5%;padding:clamp(62px,7vw,106px) 0 clamp(60px,6vw,88px)}
+.hero>*,.book>*,.split>*,.trio>*,.row>*{min-width:0}
+.eyebrow{font-size:14px;line-height:1.45;font-weight:600;letter-spacing:.075em;color:var(--blue);gap:12px}
+.eyebrow:before{content:"";height:2px;width:28px;background:currentColor}
+h1{font-size:clamp(40px,4.85vw,65px);line-height:1.22;letter-spacing:-.056em;margin:25px 0 23px}
+h1 span,.accent{color:var(--blue)}
+.lead{text-wrap:pretty;font-size:clamp(16px,1.3vw,18px);line-height:1.85;max-width:25em}
+.actions{gap:22px;flex-wrap:wrap;margin-top:32px;font-size:15px}
+.primary{display:inline-flex;justify-content:center;gap:18px;background:var(--blue);color:var(--paper);border-radius:7px;padding:0 20px;min-height:48px;font-weight:600;font-size:15px}
+.primary:hover{color:var(--paper);filter:brightness(1.12)}
+.primary svg{transition:transform .2s}
+.primary:hover svg{transform:translateX(3px)}
+.chartcase{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 26px 18px;box-shadow:0 12px 32px #15295708,0 2px 6px #15295704;position:relative}
+.row{justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mono,output,code,pre,.value,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.compare{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;min-height:30px;color:var(--copy)}.compare input{margin:0;width:16px;height:16px}.compare:before{content:"";width:18px;border-bottom:2px dashed var(--muted)}.meta,.small,figcaption{font-size:14px;color:var(--muted);line-height:1.7}
+.meta{font-size:13px}
+.inline{gap:9px;flex-wrap:wrap}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor}
+.switch{display:inline-flex;gap:2px;flex-wrap:wrap;padding:4px;border-radius:8px;background:var(--wash)}
+.switch button,.choice button,.minor{padding:8px 14px;border-radius:5px;font-size:14px;min-height:38px}
+.switch button[aria-pressed=true]{color:var(--ink);font-weight:600;background:var(--card);box-shadow:0 1px 4px #111d3520}
+#headline{font-size:clamp(35px,3.6vw,50px);letter-spacing:-.065em;color:var(--ink);font-weight:600;line-height:1.2}
+#unit{font-size:20px;color:var(--muted)}
+.delta{font:600 14px var(--mono);color:var(--blue);padding:6px 8px;background:var(--pale);border-radius:5px;margin-left:6px}
+.heroMetric{margin:18px 0 5px;align-items:baseline;gap:6px}
+.plot{position:relative;margin-top:12px;color:var(--blue);touch-action:pan-y}
+.plot svg{width:100%;overflow:visible}
+.plot text{font:12px var(--mono);fill:var(--muted)}
+.plot .flag{fill:var(--ink);font:600 12px var(--sans)}
+.plot .axis{stroke:var(--line);stroke-dasharray:3 4}
+.plot .curve{stroke:currentColor;fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.plot .guide{stroke:var(--muted);stroke-dasharray:4 4}
+.plot .focuspoint{fill:currentColor;stroke:var(--card);stroke-width:2}
+#reveal{padding-top:13px;margin-top:10px;border-top:1px solid var(--line);font-size:14px;line-height:1.75}
+.danger{color:var(--red)!important}
+.book{display:grid;grid-template-columns:215px minmax(0,800px);justify-content:space-between;gap:7%;padding:58px 0 0;border-top:1px solid var(--line)}
+aside{position:sticky;top:calc(var(--head) + 35px);align-self:start;max-height:calc(100vh - var(--head) - 54px);overflow:auto}
+.toc{display:grid;font-size:15px;color:var(--muted)}
+.toc a{display:flex;align-items:center;gap:15px;padding:9px 0;line-height:1.65}
+.toc a span{font:13px var(--mono)}
+.toc a[aria-current]{color:var(--blue);font-weight:600}
+aside h4{font-size:14px;margin-bottom:14px}
+aside .return{font-size:14px;display:block;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+section{padding-bottom:64px}
+section+section{border-top:1px solid var(--line);padding-top:60px}
+.num{color:var(--blue);font-size:14px;letter-spacing:.06em;display:flex;align-items:center;gap:10px}
+.num:after{content:"";width:32px;height:1px;background:var(--blue)}
+.split,.trio,.kpis,.quad,.faults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.trio{grid-template-columns:repeat(3,minmax(0,1fr))}
+.boards{margin:26px 0;gap:14px}
+.boards>div{border-top:3px solid var(--blue);padding:20px 22px 22px;background:var(--pale);font-size:15px}
+.boards>div+div{background:var(--wash);border-color:var(--muted)}
+.boards h3{margin:14px 0 8px;font-size:20px}
+.boards svg{width:36px;height:32px;color:var(--blue)}
+.boards div+div svg{color:var(--muted)}
+.layer,.definition{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:baseline;padding:17px 0;border-bottom:1px solid var(--line);font-size:16px}
+.layer:first-child,.definition:first-child{border-top:1px solid var(--line)}
+.layer small{display:block;color:var(--muted)}
+.layer p b{display:block}
+.layer:first-child b{color:var(--blue)}
+.levels{margin:22px 0 26px}
+.trio{font-size:15px}
+.trio b{display:block;margin-bottom:4px}
+.lab{border-radius:12px;border:1px solid var(--line);padding:26px;background:var(--card);margin:24px 0;font-size:16px}
+.lab h3{font-size:18px;margin:0}
+.lab .row+p,.lab p+.row,.lab p+.split{margin-top:16px}
+.lab figcaption{margin-top:12px}
+.note,.result{border-left:3px solid var(--blue);padding:13px 17px;background:var(--pale);font-size:15px;line-height:1.8}
+.result{margin-top:20px}
+.note.warn{background:var(--alert);border-color:var(--red)}
+code{font-size:.89em;color:var(--blue);word-break:break-word}
+.value{font-size:clamp(20px,2.1vw,29px);letter-spacing:-.055em;display:block;font-weight:600;color:var(--ink);line-height:1.45}
+.kpis,.quad{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:23px 0}
+.quad{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpis>div,.quad>div{font-size:14px;color:var(--muted);line-height:1.55}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.choice button,.minor{border:1px solid var(--line);background:var(--card)}
+.choice button[aria-pressed=true],.faults button[aria-pressed=true]{color:var(--blue);border-color:var(--blue);background:var(--pale)}
+label.range{display:block;font-size:14px;font-weight:500}
+.range output{color:var(--blue);font-weight:600}
+input[type=range]{display:block;margin:3px 0;width:100%;height:32px}
+.bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:1px solid var(--line);background:repeating-linear-gradient(to top,transparent 0 39px,var(--wash) 39px 40px);margin:20px 0 36px}
+.bars button{height:160px;position:relative;display:flex;align-items:end;justify-content:center;color:var(--blue)}
+.bars .column{display:block;position:relative;width:62%;background:currentColor;border-radius:4px 4px 0 0;transition:height .25s}
+.bars .count,.bars .bin{position:absolute;left:50%;transform:translateX(-50%);font:13px var(--mono);white-space:nowrap}
+.bars .count{bottom:calc(100% + 6px);color:var(--ink)}
+.bars .bin{top:calc(100% + 9px);color:var(--muted)}
+.bars button[aria-pressed=true]{background:var(--wash)}
+.bars button[aria-pressed=true] .bin{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.stats{border-block:1px solid var(--line);padding-block:18px}
+.stats .value{margin-top:6px}
+.tokens{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.tokens code{display:inline-block;font-size:14px;background:var(--pale);padding:3px 8px;border-radius:4px}
+.meter{height:15px;background:var(--wash);border-radius:3px;margin:9px 0 13px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--blue);transition:width .22s}
+#queueFill{background:repeating-linear-gradient(115deg,var(--red) 0 6px,transparent 6px 8px)}
+.waterfall{display:grid;grid-template-columns:118px minmax(0,1fr);font-size:14px;align-items:center;margin:25px 0}
+.waterfall .span{position:relative;height:46px;display:flex;align-items:center;background:linear-gradient(to right,var(--line) 1px,transparent 1px) 0 0/25% 100%;border-right:1px solid var(--line)}
+.span i{background:var(--blue);border-radius:3px;height:16px;position:absolute}
+.span .hot{background:var(--red)}
+.scale{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--muted);margin:0 -9px 8px -4px}
+.waterfall small{display:block;color:var(--muted);font:12px var(--mono)}
+details{border-block:1px solid var(--line);margin-top:24px;padding:14px 0}
+summary{font-size:16px;font-weight:600;padding:6px 0}
+pre,textarea{padding:18px;background:var(--wash);color:var(--ink);border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font:14px/1.75 var(--mono);margin:14px 0}
+textarea{width:100%;display:block;resize:vertical;border:1px solid var(--line);font:16px/1.8 var(--sans)}
+.faults{gap:10px;margin-top:20px}
+.faults button{text-align:left;background:var(--wash);border:1px solid transparent;color:var(--muted);padding:15px;border-radius:7px;position:relative}
+.faults button::after{content:"+";position:absolute;top:12px;right:14px;font-size:18px}
+.faults button.seen::after{content:"✓";color:var(--blue)}
+.faults .value{margin-top:5px}
+footer{padding:22px 0 45px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+@media(max-width:1020px){
+ .wrap{width:91%}.book{grid-template-columns:174px minmax(0,1fr);gap:4%}.hero{gap:3%}
+ .lab,.chartcase{padding:20px}.tools,.quick{gap:18px}.switch button{padding-inline:10px}
+ .quad{grid-template-columns:1fr 1fr}.actions{gap:14px}.trio{gap:14px}
+}
+@media(max-width:850px){
+ :root{--head:60px}.quick,aside{display:none}.book{display:block;padding-top:40px}
+ .wrap{width:min(90%,700px)}.hero{display:block;padding:44px 0 40px}
+ .chartcase{margin-top:32px}.lead{max-width:34em}h1{font-size:clamp(39px,7.9vw,54px);margin:18px 0}
+ #menuBtn{display:grid}#drawer:not([hidden]){display:grid;position:absolute;background:var(--paper);border-bottom:1px solid var(--line);top:100%;padding:14px 5% 22px;max-height:75vh;overflow:auto;width:100%;box-shadow:0 16px 18px #14182a0d}
+ .tools{gap:12px}.actions{margin-top:22px;gap:22px}.brand{font-size:16px;gap:7px}.brand svg{width:29px}
+}
+@media(max-width:580px){
+ body{font-size:16px}.hero{padding:34px 0}.chartcase{padding:15px;margin-top:28px}
+ .brand{font-size:15px}.brand svg{width:26px}.tools{gap:5px}#theme{min-width:36px;height:42px;justify-content:center}#themeName{display:none}
+ h1{font-size:clamp(34px,10.2vw,46px)}h2{font-size:27px}h3{font-size:20px}.eyebrow{font-size:13px}
+ .primary{font-size:14px;gap:11px;padding:0 15px;min-height:44px}.actions{font-size:14px;gap:16px}
+ .heroMetric{margin-top:14px}.chartcase .meta{font-size:12px}.chartcase .row{gap:8px}
+ .switch{padding:3px;gap:1px}.switch button,.choice button,.minor{padding:8px 10px;font-size:13px;min-height:40px}
+ .chartcase .switch{width:100%;justify-content:space-between}.chartcase .switch button{flex:auto}
+ .chartcase .row:first-child>.meta{display:none}.chartcase #reading{font-size:12px}.chartcase .row:has(#reading){gap:2px 8px}.compare{font-size:12px}.plot text{font-size:11px}
+ .lab{padding:16px;font-size:15px;margin:20px -4px}.lab .switch{max-width:100%}.lab h3{font-size:17px}
+ .split,.trio{grid-template-columns:1fr;gap:14px}.boards>div{padding:16px 18px}.boards svg{float:right}
+ .boards h3{margin-top:0}.layer,.definition{grid-template-columns:1fr;gap:5px;font-size:15px}
+ .layer small{display:inline;margin-left:10px}.trio b{margin-bottom:0}
+ .value{font-size:20px}.kpis>div,.quad>div{font-size:13px}.kpis{gap:6px}.kpis,.quad{margin:17px 0}
+ .bars .count,.bars .bin{font-size:11px}.waterfall{grid-template-columns:87px minmax(0,1fr);font-size:13px}.scale{font-size:10px}
+ .faults button{padding:12px 8px;font-size:13px}.faults button::after{right:6px;top:9px}
+ .note,.result{padding:12px}.small,figcaption{font-size:13px}section{padding-bottom:44px}section+section{padding-top:42px}
+ pre{padding:12px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
-<body>
-
-<header class="topbar">
-  <div class="topbar-inner">
-    <a class="brand" href="#top">
-      <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill="var(--blue)" />
-        <path d="M5 20h5l3-9 5 13 3-7h6" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
-      <span>服务监控简明指南</span>
-    </a>
-    <nav class="top-links" aria-label="快捷导航">
-      <a href="#sec-layer">分层框架</a>
-      <a href="#sec-traffic">流量与三种0</a>
-      <a href="#sec-latency">延迟与SLO</a>
-      <a href="#sec-errors">错误与降级</a>
-      <a href="#sec-sat">饱和度雪崩</a>
-      <a href="#sec-templates">服务模板</a>
-      <a href="#sec-game">看板找茬</a>
-    </nav>
-    <button class="theme-btn" id="theme-toggle" type="button" aria-label="切换浅色或深色主题">
-      <span id="theme-icon">◐</span>
-      <span id="theme-label">主题</span>
-    </button>
+<body id="top">
+<a class="skip" href="#main">跳到正文</a>
+<header>
+ <div class="wrap">
+  <a class="brand" href="#top"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M1 17h7l5-13 7 24 5-16 3 5h7" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linejoin="round"/></svg>服务监控到底该看什么？</a>
+  <div class="tools">
+   <nav class="quick" aria-label="快捷导航"><a href="#boards">看板结构</a><a href="#latency">动手实验</a><a href="#templates">接入模板</a><a href="#review">看板找茬</a></nav>
+   <label id="theme"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2a8 8 0 0 0 0 16Z" fill="currentColor"/></svg><span id="themeName">跟随系统</span><select id="colorMode" aria-label="页面主题"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
+   <button id="menuBtn" aria-label="章节目录" aria-expanded="false" aria-controls="drawer"><svg width="21" height="21" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="1.7"/></svg></button>
   </div>
-  <div class="progress-line" id="read-progress"></div>
+ </div>
+ <nav id="drawer" class="toc" hidden aria-label="移动端章节目录"></nav>
+ <div id="progress" aria-hidden="true"></div>
 </header>
-
-<div class="shell" id="top">
-  <aside class="toc" aria-label="目录">
-    <div class="toc-title">目录</div>
-    <a href="#sec-hook" data-sec="sec-hook">先做一道选择题</a>
-    <a href="#sec-layer" data-sec="sec-layer">01 边界与分层</a>
-    <a href="#sec-traffic" data-sec="sec-traffic">02 忙不忙：三种 0</a>
-    <a href="#sec-latency" data-sec="sec-latency">03 慢不慢：延迟与 SLO</a>
-    <a href="#sec-errors" data-sec="sec-errors">04 错没错：正交拆分</a>
-    <a href="#sec-sat" data-sec="sec-sat">05 快撑爆没：Little 定律</a>
-    <a href="#sec-drill" data-sec="sec-drill">06 症状下钻：下一步查哪</a>
-    <a href="#sec-templates" data-sec="sec-templates">07 按服务抄模板 + 代码</a>
-    <a href="#sec-game" data-sec="sec-game">08 看板找茬小游戏</a>
-    <a href="#sec-ai" data-sec="sec-ai">09 告警与 AI 提示词</a>
-  </aside>
-
-  <main class="main">
-
-    <!-- HERO + OPENING HOOK -->
-    <div id="sec-hook">
-      <div class="kicker">面向算法与 AI 应用工程师 · 可交互教程</div>
-      <h1>看板全绿，用户却在投诉？<br/>服务监控到底该看什么</h1>
-      <p class="hero-sub">
-        很多监控问题不是「没画图」，而是画出来的图会骗人。先看一个上线 5 分钟后的真实两难场景：
-      </p>
-
-      <div class="card hook-card">
-        <div class="lab-eyebrow">开场一分钟 · 你的第一反应是什么？</div>
-        <h3>刚发完一个新版本，平均响应耗时明显下降了。你会怎么选？</h3>
-        <div class="hook-metric-compare">
-          <div>
-            <div style="font-size:12px;color:var(--muted)">发版前 · 平均耗时</div>
-            <div class="hm-num num">191 ms</div>
-          </div>
-          <div class="hm-arrow">→</div>
-          <div>
-            <div style="font-size:12px;color:var(--muted)">发版后 · 平均耗时</div>
-            <div class="hm-after num">163 ms <span class="tag tag-green">-14.7%</span></div>
-          </div>
-        </div>
-        <div class="btn-group" id="hook-btns">
-          <button class="btn btn-lg" type="button" data-ans="celebrate">发版优化生效，准备收工</button>
-          <button class="btn btn-lg" type="button" data-ans="check">先别高兴，立刻查失败率和分布</button>
-        </div>
-
-        <div class="hook-reveal" id="hook-reveal" aria-live="polite">
-          <div class="callout danger" id="hook-msg"></div>
-          <div style="margin-top:12px;display:flex;align-items:flex-end;gap:4px;height:90px;padding:12px 10px 8px;background:var(--surface);border-radius:9px;border:1px solid var(--line);" id="hook-bars"></div>
-          <div style="margin-top:8px;font-size:13px;color:var(--muted)">
-            <span style="color:var(--red);font-weight:700">红色 4 根</span>：发版引入鉴权/参数 bug，15ms 直接报错返回（失败率 20%）；
-            <span style="color:var(--blue);font-weight:700">蓝色 16 根</span>：正常请求其实一点没变快（仍在 150–245ms）。
-          </div>
-        </div>
-      </div>
-
-      <!-- TL;DR 3 sentences -->
-      <div class="tldr-grid">
-        <div class="tldr-item">
-          <strong>1. 只记三个目的</strong>
-          早发现故障、快缩小排查范围、能支撑决策（能不能接新流量、对外承诺多少 SLO）。
-        </div>
-        <div class="tldr-item">
-          <strong>2. 先拆边界，再分层</strong>
-          服务稳定性监控 ≠ 算法效果看板；看板按「症状在上（打告警）→ 原因在下（往下钻）」排布。
-        </div>
-        <div class="tldr-item">
-          <strong>3. 四问 + 依赖与降级</strong>
-          盯住「忙不忙、慢不慢、错没错、快撑爆没」，并把下游模型依赖和降级占比单独拉出来。
-        </div>
-      </div>
-
-      <div class="pillars-strip">
-        <span class="pillar-chip"><b>Metrics 指标</b> → 告诉你出事了</span>
-        <span class="pillar-chip"><b>Logs 日志</b> → 告诉你是哪个请求出事</span>
-        <span class="pillar-chip"><b>Trace 调用链</b> → 告诉你慢在哪一段</span>
-      </div>
+<main class="wrap" id="main">
+ <div class="hero">
+  <div>
+   <div class="eyebrow">线上推演　/　推荐接口</div>
+   <h1>平均耗时降了，<br><span>敢继续发版吗？</span></h1>
+   <p class="lead">14:00，推荐接口开始灰度。平均耗时从 <b>250&nbsp;ms</b> 降到 <b>178&nbsp;ms</b>。有人提议把全部流量切到新版。</p>
+   <div class="actions"><button class="primary" id="investigate" aria-controls="reveal">再看一眼失败率 <svg width="19" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 8h17m-7-6 7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button><a href="#latency">自己算一遍 ↓</a></div>
+  </div>
+  <figure class="chartcase" aria-label="推荐接口灰度组模拟数据">
+   <div class="row"><div class="switch" id="heroSwitch" role="group" aria-label="选择灰度指标"><button>平均耗时</button><button>失败率</button><button>成功 P95</button></div><span class="meta mono">13:30 – 14:30</span></div>
+   <div class="inline heroMetric" aria-live="polite"><span id="headline">178</span><span id="unit">ms</span><span class="delta" id="delta">↓ 28.8%</span></div>
+   <div class="row"><div class="meta" id="reading"></div><label class="compare"><input type="checkbox" id="compare">对照同期旧版</label></div>
+   <div id="incident" class="plot"></div>
+   <figcaption id="reveal" role="status" hidden></figcaption>
+  </figure>
+ </div>
+ <div class="book">
+  <aside><h4>阅读目录</h4><nav class="toc" id="toc" aria-label="阅读目录">
+   <a href="#boards"><span>01</span>看板怎么排</a>
+   <a href="#traffic"><span>02</span>流量与三个零</a>
+   <a href="#latency"><span>03</span>延迟与 SLO</a>
+   <a href="#errors"><span>04</span>错误与降级</a>
+   <a href="#capacity"><span>05</span>并发与积压</a>
+   <a href="#trace"><span>06</span>追一条请求</a>
+   <a href="#templates"><span>07</span>三类接入模板</a>
+   <a href="#review"><span>08</span>看板找茬与告警</a>
+   <a href="#prompt"><span>09</span>带走提示词</a>
+  </nav><a class="return" href="#top">回到发版现场 ↑</a></aside>
+  <article>
+   <section id="boards">
+    <div class="num">01</div>
+    <h2>值班的人，第一眼该看什么？</h2>
+    <p>凌晨两点，用户点开推荐页，一直等不到结果。就算新模型的离线得分创了纪录，值班的人也得先知道多少人拿到了推荐、等了多久。</p>
+    <div class="split boards">
+     <div><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M2 28V3m0 25h33M5 20h7l4-12 5 15 4-9h9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg><h3>服务监控</h3><p>有没有按时交付？看请求量、超时率、按时成功率和剩余容量。按版本切开，决定是否暂停灰度。</p></div>
+     <div><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M2 28V3m0 25h33M8 23V14m8 9V5m8 18V9m8 14v-4" stroke="currentColor" stroke-width="2.5" fill="none"/></svg><h3>算法效果看板</h3><p>推荐得准吗？按实验组看点击率、相关性和覆盖率。等反馈收齐，再决定新模型是否值得保留。</p></div>
     </div>
+    <p>两张看板用版本和时间互相跳转。返回空列表如果违反接口约定，就算服务失败。列表按约定返回、内容却不合口味，去效果看板追。</p>
+    <h3>症状放上面，原因往下查</h3>
+    <div class="levels">
+     <div class="layer"><b>入口症状<small>在这里设告警</small></b><p><b>推荐请求按时成功率下降</b>看流量有没有变化，拆开成功耗时和失败原因，圈定受影响的版本。</p></div>
+     <div class="layer"><b>↓ 服务内部<small>找耗时阶段</small></b><p><b>读取特征变慢，备用路径调用增多</b>对照每个阶段的耗时、重试次数和下游错误，找变化最早的一段。</p></div>
+     <div class="layer"><b>↓ 资源与依赖<small>验证猜想</small></b><p><b>连接池占满，获取连接开始排队</b>把在用连接数和上限画在一起，再查持有连接的请求在等什么。</p></div>
+    </div>
+    <div class="trio"><div><b>指标 · Metrics</b>看每分钟多少请求超时，判断影响范围。</div><div><b>追踪 · Trace</b>沿同一条请求的时间轴，找出它在哪一步卡住。</div><div><b>日志 · Logs</b>用追踪 ID 找到那次调用的错误码和重试细节。</div></div>
+   </section>
+   <section id="traffic">
+    <div class="num">02</div>
+    <h2>错误数为零，服务就好吗？</h2>
+    <p>先核对采集，再看有没有请求。试着切换下面三种情况。如果一律把空值填成 0，这三张图看起来会一模一样。</p>
+    <div class="lab">
+     <div class="switch" id="zeros" role="group" aria-label="切换采集状态"><button>零错误</button><button>无流量</button><button>采集断联</button></div>
+     <div aria-live="polite">
+      <div class="kpis"><div>采集 up<span class="value" id="scrape"></span></div><div>请求 / 5 min<span class="value" id="req"></span></div><div>错误率<span class="value" id="err"></span></div></div>
+      <p id="zeroNote" class="result"></p>
+     </div>
+    </div>
+    <p>在 PromQL 里，<code>or vector(0)</code> 能给空结果补一个无标签的零，断联也可能被画成正常。它不会替每个缺失的标签组补零，也修不了 0 ÷ 0。先检查 <code>up</code>、序列是否缺失和样本新鲜度，再显示有分母的比例。</p>
+    <h3>刚才的尖峰，每天都有吗？</h3>
+    <figure class="lab">
+     <div class="row"><b>入口流量 · QPS</b><div id="window" class="switch" role="group" aria-label="流量观察窗口"><button>6h</button><button>7d</button></div></div>
+     <div class="plot" id="trend"></div>
+     <figcaption id="trendNote" aria-live="polite"></figcaption>
+    </figure>
+    <p>短窗口找变化起点，长窗口认周期。发版标记只说明先后顺序。把同时段、同地区、相似输入长度的新旧版本并排看，再判断变化是否跟版本有关。</p>
+   </section>
+   <section id="latency">
+    <div class="num">03</div>
+    <h2>快速失败能把均值拉低多少？</h2>
+    <p>回到开头。固定 1,000 次有效请求，基线全部成功。每个耗时组都拿出相同比例，改成 10 ms 就报错。这样成功路径的分布不变，只改变失败比例。</p>
+    <figure class="lab">
+     <div class="row"><h3>耗时分布 · 请求数</h3><button id="baseline" class="minor">恢复发版前</button></div>
+     <div class="split" style="margin-top:18px">
+      <label class="range"><span class="row">快速失败占比 <output id="fOut" for="fail"></output></span><input type="range" min="0" max="90" step="10" value="30" id="fail"></label>
+      <label class="range"><span class="row">最慢 2% 成功耗时 <output id="tOut" for="tail"></output></span><input type="range" min="600" max="5000" step="100" value="1400" id="tail"></label>
+     </div>
+     <div class="bars" id="bars" role="group" aria-label="点选任意耗时查看请求数"></div>
+     <div id="barNote" class="small" aria-live="polite"></div>
+     <div class="quad stats" aria-live="polite">
+      <div>总均值 · ms<span id="mean" class="value"></span></div>
+      <div>成功 P95 · ms<span id="p95" class="value"></span></div>
+      <div>有效成功率<span id="ok" class="value"></span></div>
+      <div>按时成功率<span id="timely" class="value"></span></div>
+     </div>
+     <p id="budget" aria-live="polite"></p>
+     <figcaption>点任意柱子看明细。横轴是毫秒，每根柱代表一个离散耗时，柱间距离不代表时差。</figcaption>
+    </figure>
+    <p>把成功请求按耗时从小到大排，取第 ⌈0.95 × 成功数⌉ 个，就是这里的 P95。把最慢的 2% 拖到 5 秒，P95 仍是 400 ms。要看这批人等了多久，再查 P99 和超时样本。</p>
+    <h3>把“快”写成一个能核验的承诺</h3>
+    <p>示例服务目标 SLO 是滚动 30 天内，至少 97% 的有效请求在 500 ms 内成功。<strong>按时成功率 = 用时 ≤ 500 ms 的成功数 ÷ 全部有效请求数。</strong>快速失败和迟到的成功都会消耗预算。</p>
+    <p>成功 P95 只回答拿到结果的人等了多久。把有效成功率、按时成功率放在它旁边，单独画失败耗时。上面的 1,000 次只是一批样本，整月是否达标要按全窗口的计数重算。</p>
+   </section>
+   <section id="errors">
+    <div class="num">04</div>
+    <h2>主模型超时，备用模型救回来了</h2>
+    <p>这次调用算成功还是失败？先确定对谁记账。入口每个请求只记一次最终结果，下游每次尝试各记一次，另外记录这次请求有没有走过降级路径。</p>
+    <div class="lab">
+     <h3>换一条请求，看看怎么记</h3>
+     <div id="cases" role="group" aria-label="选择请求场景" class="choice"><button>正常返回</button><button>降级救回</button><button>两路都失败</button><button>业务拒绝</button><button>主动取消</button></div>
+     <div aria-live="polite"><div class="tokens" id="labels"></div><p id="account" class="result"></p></div>
+    </div>
+    <dl>
+     <div class="definition"><dt><code>outcome</code></dt><dd>最终结果。满足最低交付约定记 <code>ok</code>，超时、系统拒绝、无效输出记 <code>error</code>。业务拒绝和主动取消另列。</dd></div>
+     <div class="definition"><dt><code>fallback</code></dt><dd>是否尝试降级。备用路径也可能失败，所以 <code>yes</code> 能和两种最终结果同时出现。</dd></div>
+     <div class="definition"><dt><code>dep</code></dt><dd>每次依赖调用的结果。按主备角色分别记 <code>ok</code>、<code>timeout</code>、<code>error</code>。重试增加调用数，不增加入口请求数。</dd></div>
+    </dl>
+    <h3>先写清分母，再谈几个九</h3>
+    <div class="note"><b>有效成功率，也就是本例的可用率</b><br><code>ok ÷ (ok + error)</code>。分母为零时显示“无有效请求”。</div>
+    <p>按约定拒绝不支持的输入记 <code>biz_reject</code>。实时识别时用户换了新图，主动撤回旧请求记 <code>canceled</code>。这两类单列，排除在上述分母和夜间电话规则外，突增时发消息排查。服务拖到客户端超时要记失败，别让它混进主动取消。</p>
+    <p>老接口一律返回 HTTP 200？在响应出口解析业务码，用白名单归成 <code>biz_code=ok|invalid|timeout|other</code> 等有限标签，再按约定映射到最终结果。未知码和解析失败按错误处理，原始详情留在脱敏日志。</p>
+    <h3>降级值得做，也值得盯</h3>
+    <p>主模型超时后，备用模型能及时交付合格结果，就有保留价值。上线前先约好降级率的正常范围，例如有效请求中走过降级的比例应低于 2%。连续 10 分钟超过 5% 就查主模型与配额。发布当下、次日和下个高峰都复查，另看降级组的效果损失。</p>
+   </section>
+   <section id="capacity">
+    <div class="num">05</div>
+    <h2>流量没涨，怎么就排起队了？</h2>
+    <p>识别服务最多同时请求模型 40 次。每秒进来 100 个请求，模型从 200 ms 变慢到 600 ms。先别加机器，算一下要多少个并发位才接得住。</p>
+    <div class="lab">
+     <div class="row"><h3>固定流量 · 100 次/秒</h3><button id="normal" class="minor">试试 200 ms</button></div>
+     <div class="split" style="margin-top:20px">
+      <label class="range"><span class="row">平均占用时长 <output id="sOut" for="service"></output></span><input type="range" min="100" max="1000" step="50" value="600" id="service"></label>
+      <label class="range"><span class="row">持续时间 <output id="dOut" for="duration"></output></span><input type="range" min="3" max="90" step="3" value="30" id="duration"></label>
+     </div>
+     <div aria-live="polite">
+      <div class="kpis"><div>所需并发<span class="value" id="need"></span></div><div>上限 · 次/秒<span class="value" id="limit"></span></div><div>新增积压 · 个<span class="value" id="backlog"></span></div></div>
+      <div class="row small"><span>在用并发位</span><span id="occupied" class="mono"></span></div>
+      <div class="meter"><i id="busy"></i></div>
+      <div class="row small"><span>新增等待请求</span><span class="mono">0 至 5,400 个</span></div>
+      <div class="meter"><i id="queueFill"></i></div>
+      <div id="queueResult" class="result"></div>
+     </div>
+     <p class="small">流体近似。按稳定速率连续处理，初始无积压，忽略启动、波动、超时、重试和丢弃。计算用未取整的值。</p>
+    </div>
+    <p>Little 定律说，稳定系统里的平均在途量等于平均吞吐率乘平均停留时间。只看执行阶段，想稳稳接住所有来流，<b>所需平均并发 = 目标 QPS × 平均占用秒数</b>。把等待也算进去，就得用含排队的总时间。</p>
+    <p>超过上限后，队列持续增长，不能把整个系统当作稳态。此时用<b>处理上限 = 40 ÷ 平均占用秒数</b>，再算<b>新增积压 ≈ max(0, 到达速率 − 处理上限) × 持续秒数</b>。</p>
+    <p>等远端模型回包时，连接和并发位还被占着，本地 CPU 却可以很闲。网络等待不能靠 CPU 的 iowait 判断；Python 服务在多核容器里，单核 GIL 或事件循环打满时总 CPU 也可能只显示 25%。看连接池等待、在途请求和剩余配额。排队引发超时，重试又带来更多流量，可能拖垮整个服务。先限制重试、控制准入，再评估扩容。</p>
+   </section>
+   <section id="trace">
+    <div class="num">06</div>
+    <h2>用户等了整整一秒，时间去哪了？</h2>
+    <p>调用方测到 1,000 ms，应用自己只记到 340 ms。这是同一条请求，时钟已经对齐。第一步你会去查哪儿？</p>
+    <figure class="lab">
+     <div class="row"><h3>单次 Trace</h3><span class="meta">相对时间 · ms</span></div>
+     <div class="waterfall" role="img" aria-label="调用方 0 到 1000 毫秒，入口网关 60 到 950，应用 570 到 910，模型 600 到 860">
+      <span></span><div class="scale"><span>0</span><span>250</span><span>500</span><span>750</span><span>1000</span></div>
+      <div>调用方<small>1,000 ms</small></div><div class="span"><i style="width:100%"></i></div>
+      <div>Ingress<small>890 ms</small></div><div class="span"><i style="left:6%;width:89%"></i></div>
+      <div>应用处理<small>340 ms</small></div><div class="span"><i style="left:57%;width:34%"></i></div>
+      <div>模型调用<small>260 ms</small></div><div class="span"><i style="left:60%;width:26%"></i></div>
+      <div class="extra" hidden>入口排队<small>490 ms</small></div><div class="span extra" hidden><i class="hot" style="left:7%;width:49%"></i></div>
+     </div>
+     <div class="choice" role="group" aria-label="下一步先查哪里" id="guess"><button>外部网络</button><button>入口网关</button><button>模型推理</button></div>
+     <div id="traceAnswer" aria-live="polite"></div>
+     <figcaption>Ingress 是入口网关。选一个方向后，图里会展开网关的内部计时。横轴始终固定在 0 到 1,000 ms。</figcaption>
+    </figure>
+    <p>同一条请求里，串行且不重叠的阶段可以相加。并行阶段看关键路径，父阶段已经包含的子调用别重复算。网关外的时间还可能包含客户端调度、建连和传输，不能统称网络延迟。</p>
+    <div class="note warn"><b>两条独立的 P95 不能相减。</b>调用方排在第 95 位的请求，可能在服务端只排第 20 位。想知道差值的 P95，要先按请求配对求差，再对这些差值取分位数。</div>
+   </section>
+   <section id="templates">
+    <div class="num">07</div>
+    <h2>你的服务，什么时候才算交付？</h2>
+    <p>同步接口返回结果，流式助手先吐出一个字，异步任务可能几分钟后才交付。选一种服务，看看延迟、流量、错误和饱和度各该量什么。</p>
+    <div class="lab">
+     <div class="switch" id="types" role="group" aria-label="服务类型"><button>同步 API</button><button>流式 Agent</button><button>异步队列</button></div>
+     <div aria-live="polite" id="typeBody"></div>
+    </div>
+    <details>
+     <summary>最小 Python 埋点与 PromQL 示例</summary>
+     <p class="small">同步推荐接口，使用 prometheus_client。入口记录单调时钟，响应或异常结束时统一调用 finish 一次。示例假定已有抓取端点，使用经典直方图。</p>
+<pre>from time import perf_counter
+from prometheus_client import Histogram
 
-    <!-- SECTION 1: BOUNDARY & SYMPTOM vs CAUSE -->
-    <section id="sec-layer">
-      <div class="sec-head">
-        <span class="sec-num">01</span>
-        <h2>先划清边界，再按「症状 → 原因」搭看板骨架</h2>
-      </div>
-      <p class="sec-lead">动手加指标前先定两条规矩：别把两类看板混在一起，也别把 30 张图平铺成一锅粥。</p>
-
-      <div class="grid-2">
-        <div class="card">
-          <h3>服务稳定性监控 <span class="tag tag-blue">本指南讲这个</span></h3>
-          <p style="margin:6px 0 10px;font-size:14.5px;color:var(--muted)">看仪表盘——<strong>「车还能不能正常开」</strong>。</p>
-          <ul style="margin:0;padding-left:18px;font-size:14px;">
-            <li>请求/任务<strong>处理量</strong>（QPS、入队与完成速率）</li>
-            <li>延迟分布（P50/P95/P99、TTFT）、真故障率</li>
-            <li>降级触发比例、队列积压、下游模型依赖状态</li>
-          </ul>
-        </div>
-        <div class="card">
-          <h3>算法效果 / 业务分析看板 <span class="tag tag-gray">请另建一张</span></h3>
-          <p style="margin:6px 0 10px;font-size:14.5px;color:var(--muted)">看经营报表——<strong>「结果准不准、用户买不买账」</strong>。</p>
-          <ul style="margin:0;padding-left:18px;font-size:14px;">
-            <li>模型准确率、召回率、采纳率、人工复核通过率</li>
-            <li>AB 实验转化对比、业务侧内容分布统计</li>
-            <li><strong>为什么分开</strong>：防止半夜排障时，红线被淹没在业务数字里</li>
-          </ul>
-        </div>
-      </div>
-
-      <div style="margin-top:20px;">
-        <h3>Google SRE 核心原则：告警打在「症状」上，原因留给看板下钻</h3>
-        <p style="margin:4px 0 10px;font-size:14.5px;color:var(--muted)">
-          一张好看板从上到下是一条排查路径——先看用户体感有没有坏，再一层层往下找中间原因：
-        </p>
-        <div class="layer-stack">
-          <div class="layer-row l1">
-            <strong>L1 · 症状总览</strong>
-            <span>总请求量 · 有效可用率 · SLO 达标率 · 核心接口 P95 · 下游可用率</span>
-            <span class="tag tag-red">告警放这一层</span>
-          </div>
-          <div class="layer-row l2">
-            <strong>L2 · 分路由四指标</strong>
-            <span>按接口/任务类型拆开的流量、成功与失败延迟、降级率、并发/排队</span>
-            <span class="tag tag-amber">定位哪个接口坏</span>
-          </div>
-          <div class="layer-row l3">
-            <strong>L3 · 下游依赖</strong>
-            <span>外部大模型 API、GPU 推理、Redis、数据库的调用速率、错误、延迟与排队</span>
-            <span class="tag tag-blue">排查是不是外部慢</span>
-          </div>
-          <div class="layer-row l4">
-            <strong>L4 · 容器与运行时</strong>
-            <span>容器 CPU 限流（throttling）、内存、重启次数、线程池/连接池占用</span>
-            <span class="tag tag-gray">排查基础设施</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 2: TRAFFIC & THREE ZEROS -->
-    <section id="sec-traffic">
-      <div class="sec-head">
-        <span class="sec-num">02</span>
-        <h2>忙不忙？（流量）—— 分清「三种 0」，拉长看周期</h2>
-      </div>
-      <p class="sec-lead">流量不只是 HTTP 的 QPS：异步服务的每分钟入队/完成任务数、流式服务的活跃会话与总输出 Token/s，都是流量。最容易踩的坑是把「监控断了」当成「0 错误」。</p>
-
-      <div class="lab">
-        <div class="lab-eyebrow">实验 A · 区分「零错误 / 无流量 / 无数据」</div>
-        <h3>为什么不要随便写 <code>or vector(0)</code> 来消除 Grafana 的 No data？</h3>
-        <p style="margin:4px 0 12px;font-size:14px;color:var(--muted)">切换下面三种线上状态，再勾选下方开关，看看 AI 最爱写的 <code>or vector(0)</code> 会闯什么祸：</p>
-
-        <div class="btn-group" id="labA-btns">
-          <button class="btn active" type="button" aria-pressed="true" data-z="healthy">状态 1：正常运行（零错误）</button>
-          <button class="btn" type="button" aria-pressed="false" data-z="notraffic">状态 2：凌晨没人调（无流量）</button>
-          <button class="btn" type="button" aria-pressed="false" data-z="scrape">状态 3：采集挂了（无数据）</button>
-        </div>
-
-        <label class="switch-row">
-          <input type="checkbox" id="vec0-toggle" />
-          <span>模拟在 PromQL 末尾加上 <code>or vector(0)</code>（强行把缺失值填成 0）</span>
-        </label>
-
-        <div class="zero-cards">
-          <div class="zero-stat">
-            <div class="zl">采集探针 <code>up</code></div>
-            <div class="zv num" id="z-up">1 (在线)</div>
-          </div>
-          <div class="zero-stat">
-            <div class="zl">当前流量 (QPS)</div>
-            <div class="zv num" id="z-qps">42.0 /s</div>
-          </div>
-          <div class="zero-stat">
-            <div class="zl">错误率面板显示</div>
-            <div class="zv num" id="z-err">0.00%</div>
-          </div>
-        </div>
-
-        <div class="callout ok" id="labA-msg" aria-live="polite"></div>
-
-        <!-- 6h vs 7d trend + release marker -->
-        <div class="trend-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <div>
-              <strong style="color:var(--ink);font-size:15px;">顺手验证「对比差异」：为什么排查流量下跌要先切 7 天？</strong>
-            </div>
-            <div class="btn-group" style="margin:0" id="trend-btns">
-              <button class="btn active" type="button" aria-pressed="true" data-win="6h">最近 6 小时</button>
-              <button class="btn" type="button" aria-pressed="false" data-win="7d">最近 7 天（含发版线）</button>
-            </div>
-          </div>
-          <div class="trend-svg-wrap">
-            <svg id="trend-svg" viewBox="0 0 640 148" aria-label="流量时间窗口对比图"></svg>
-          </div>
-          <div style="font-size:13.5px;color:var(--muted)" id="trend-msg" aria-live="polite"></div>
-        </div>
-
-        <div class="takeaway-strip">
-          <b>记住一句：</b>用 <code>up == 0</code> 或 <code>absent()</code> 单独盯采集断联，QPS 与错误率放同一屏；做版本/AB 对比时，除了画发版虚线，最好给指标打上 <code>version</code>（低基数）标签。
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 3: LATENCY & SLO -->
-    <section id="sec-latency">
-      <div class="sec-head">
-        <span class="sec-num">03</span>
-        <h2>慢不慢？（延迟）—— 亲手调变量，看懂 P95 与 SLO</h2>
-      </div>
-      <p class="sec-lead">下面固定同一批 <strong>20 个模拟请求</strong>（正常基准在 140–245ms），按耗时<strong>从快到慢</strong>排列。你可以亲手注入慢请求或失败请求，也可以<strong>点击任意一根柱子</strong>看详情。</p>
-
-      <div class="lab">
-        <div class="lab-eyebrow">实验 B · 变量可控的延迟分布实验室（线性刻度，超过 500ms 截断标真实值）</div>
-
-        <div class="btn-group" id="labB-presets">
-          <button class="btn" type="button" data-p="clean">基准正常</button>
-          <button class="btn" type="button" data-p="one-slow">仅 1 个 4.5s 慢请求（P95 会漏掉！）</button>
-          <button class="btn active" type="button" data-p="two-slow">2 个 4.5s 慢请求</button>
-          <button class="btn" type="button" data-p="fast-fail">4 个 15ms 快速报错</button>
-          <button class="btn" type="button" data-p="timeout">2 个 10s 超时失败</button>
-        </div>
-
-        <div class="ctrl-grid">
-          <div class="ctrl-item">
-            <label for="s-slow">慢请求数 (4.5s 成功) <span class="num" id="v-slow">2</span></label>
-            <input id="s-slow" type="range" min="0" max="4" value="2" step="1" />
-          </div>
-          <div class="ctrl-item">
-            <label for="s-fail">失败请求数 <span class="num" id="v-fail">0</span></label>
-            <input id="s-fail" type="range" min="0" max="6" value="0" step="1" />
-          </div>
-          <div class="ctrl-item">
-            <label>失败请求耗时模式</label>
-            <div class="btn-group" style="margin:0" id="fail-mode-btns">
-              <button class="btn active" type="button" aria-pressed="true" data-fm="15" style="padding:5px 10px;font-size:12.5px">报错秒返 15ms</button>
-              <button class="btn" type="button" aria-pressed="false" data-fm="10000" style="padding:5px 10px;font-size:12.5px">超时 10s</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="bar-stage" id="labB-stage" aria-label="20 个模拟请求从快到慢排序柱状图">
-          <span class="y-axis-tick" style="bottom:28px">0ms</span>
-          <span class="y-axis-tick" style="bottom:100px">250ms</span>
-          <span class="y-axis-tick" style="bottom:172px">500ms</span>
-          <div class="y-grid-line" style="bottom:100px"></div>
-          <div class="y-grid-line" style="bottom:172px"></div>
-          <!-- SLO 300ms line: 28 + (300/500)*144 = 114.4px -->
-          <div class="slo-ref-line" style="bottom:114.4px"><span class="slo-ref-tag">SLO 300ms</span></div>
-          <div class="avg-ref-line" id="labB-avg-line"><span class="avg-ref-tag" id="labB-avg-tag">混算平均</span></div>
-        </div>
-
-        <div class="bar-inspector" id="labB-inspector">
-          点击任意一根柱子查看单次请求数值 · 排序方式：从快到慢（第 10 根 = P50，第 19 根 = 倒数第 2 慢 = P95，采用 nearest-rank 法）
-        </div>
-
-        <div class="stat-5">
-          <div class="stat-box">
-            <div class="sl">混算平均耗时</div>
-            <div class="sv num" id="b-avg">—</div>
-          </div>
-          <div class="stat-box">
-            <div class="sl">混算 P95 (第19快)</div>
-            <div class="sv num" id="b-p95">—</div>
-          </div>
-          <div class="stat-box">
-            <div class="sl">纯成功 P95</div>
-            <div class="sv num" id="b-okp95">—</div>
-          </div>
-          <div class="stat-box">
-            <div class="sl">请求成功率</div>
-            <div class="sv num" id="b-sr">—</div>
-          </div>
-          <div class="stat-box">
-            <div class="sl">SLO 达标率<br/>(≤300ms且成功)</div>
-            <div class="sv num" id="b-slo">—</div>
-          </div>
-        </div>
-
-        <div class="callout warn" id="labB-msg" aria-live="polite"></div>
-
-        <div class="takeaway-strip">
-          <b>为什么「纯成功 P95」不能单独当 SLO？</b> 如果 100 次请求里 99 次超时、只有 1 次 100ms 成功，纯成功 P95 照样是漂亮的 100ms！
-          正确做法是把 <strong>成功延迟 + 失败延迟 + 成功率</strong> 一起看，写清完整 SLO：
-          <em>「过去 30 天，至少 99% 的有效请求在 300ms 内成功完成（超时算未达标）。」</em>
-          <span style="color:var(--muted)">（注：低 QPS 服务 P99 噪声极大，可拉长统计窗口或直接看慢请求计数。）</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 4: ERRORS & FALLBACK (3 ORTHOGONAL DIMENSIONS) -->
-    <section id="sec-errors">
-      <div class="sec-head">
-        <span class="sec-num">04</span>
-        <h2>错没错？（错误与降级）—— 用 3 个正交维度戳破「假绿灯」</h2>
-      </div>
-      <p class="sec-lead">只用互斥的四个状态桶记不下「主模型 429 → 切备用模型 → 备用超时 → 最终 503」这种常见链路。更稳的做法是把一次请求拆成 3 个独立维度来记录：</p>
-
-      <div class="dim-pills">
-        <div class="dim-card">
-          <strong>维度 1 · 最终结果 <code>outcome</code></strong>
-          <code>ok</code> / <code>biz_reject</code> / <code>canceled</code> / <code>error</code>
-        </div>
-        <div class="dim-card">
-          <strong>维度 2 · 是否降级 <code>fallback</code></strong>
-          <code>true</code> / <code>false</code>（加原因如 <code>main_429</code>）
-        </div>
-        <div class="dim-card">
-          <strong>维度 3 · 下游依赖结果 <code>dep</code></strong>
-          <code>ok</code> / <code>timeout</code> / <code>rate_limited</code> / <code>error</code>
-        </div>
-      </div>
-
-      <div class="lab">
-        <div class="lab-eyebrow">实验 C · 100 次模拟请求的两种假象 vs 正交拆解</div>
-
-        <div class="btn-group" id="labC-btns">
-          <button class="btn active" type="button" aria-pressed="true" data-sc="fallback">假绿灯：全返 200 + 静默降级</button>
-          <button class="btn" type="button" aria-pressed="false" data-sc="noisy">误告警：拦截/取消算报错</button>
-          <button class="btn" type="button" aria-pressed="false" data-sc="clean">标准拆解：三维度各归其位</button>
-        </div>
-
-        <div class="grid-2" style="margin-bottom:14px;">
-          <div class="mock-panel">
-            <div class="mock-head">
-              <span id="c-left-title">只看 HTTP 状态码的看板</span>
-              <span class="tag" id="c-left-tag">0 告警</span>
-            </div>
-            <div class="big-num num" id="c-left-val">100.0%</div>
-            <div class="seg-bar" id="c-left-bar"></div>
-            <div style="font-size:13.5px;color:var(--muted)" id="c-left-desc"></div>
-          </div>
-
-          <div class="mock-panel">
-            <div class="mock-head">
-              <span id="c-right-title">补齐 3 个正交维度后看到的真相</span>
-              <span class="tag" id="c-right-tag">严重降级</span>
-            </div>
-            <div class="big-num num" id="c-right-val">降级 88%</div>
-            <div class="seg-bar" id="c-right-bar"></div>
-            <div class="legend-row" id="c-right-legend"></div>
-            <div class="formula-note" id="c-formula"></div>
-          </div>
-        </div>
-
-        <div class="callout warn" id="labC-msg" aria-live="polite"></div>
-
-        <div class="takeaway-strip">
-          <b>三条落地方针：</b>
-          ① 规范要求统一返 HTTP 200 时，至少把 body 业务码映射进 <code>outcome</code> 标签，能用真实状态码（429/404/5xx）尽量直接返回；
-          ② 有价值的降级（如切备用模型）不是不能写，但上线前要写下<strong>质量底线与预期降级率</strong>（例如正常 &lt;2%），并独立监控；
-          ③ <code>biz_reject</code> 与 <code>canceled</code> 不计入可用率分母、不半夜叫醒，但要单独画图并监控<strong>突增</strong>（取消暴涨往往说明你变慢了，4xx 暴涨可能是协议改坏了）。
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 5: SATURATION (LITTLE'S LAW + REAL QUEUE BUILDUP) -->
-    <section id="sec-sat">
-      <div class="sec-head">
-        <span class="sec-num">05</span>
-        <h2>快撑爆没？（饱和度）—— 流量没涨，为什么照样雪崩？</h2>
-      </div>
-      <p class="sec-lead">调外部大模型的服务，进程大部分时间在<strong>等网络回包</strong>，容器 CPU 经常只有十几%。真正先打满的往往是并发配额、队列或 GPU。用 Little 定律亲手试一次「流量不变、模型变慢」的经典雪崩：</p>
-
-      <div class="lab">
-        <div class="lab-eyebrow">实验 D · Little 定律与真实排队积压模拟（模型并发上限固定 = 100）</div>
-
-        <div class="btn-group" id="labD-presets">
-          <button class="btn" type="button" data-qps="25" data-rt="3.0" data-dur="30">健康运行（25 req/s × 3s）</button>
-          <button class="btn active" type="button" data-qps="25" data-rt="6.0" data-dur="30">AI 经典雪崩：流量没涨，模型变慢到 6s！</button>
-          <button class="btn" type="button" data-qps="45" data-rt="3.0" data-dur="60">突发流量翻倍（45 req/s × 3s，持续 60s）</button>
-        </div>
-
-        <div class="ctrl-grid">
-          <div class="ctrl-item">
-            <label for="d-qps">请求到达速率 (QPS) <span class="num" id="d-qps-v">25 /s</span></label>
-            <input id="d-qps" type="range" min="10" max="60" value="25" step="5" />
-          </div>
-          <div class="ctrl-item">
-            <label for="d-rt">下游模型单次耗时 <span class="num" id="d-rt-v">6.0 s</span></label>
-            <input id="d-rt" type="range" min="1.0" max="8.0" value="6.0" step="0.5" />
-          </div>
-          <div class="ctrl-item">
-            <label for="d-dur">持续时间 <span class="num" id="d-dur-v">30 s</span></label>
-            <input id="d-dur" type="range" min="10" max="120" value="30" step="10" />
-          </div>
-        </div>
-
-        <div class="little-eq">
-          <span>所需并发 =</span>
-          <span class="eq-box num" id="eq-qps">25 /s</span>
-          <span>×</span>
-          <span class="eq-box num" id="eq-rt">6.0 s</span>
-          <span>=</span>
-          <span class="eq-box num" id="eq-need" style="color:var(--red)">150</span>
-          <span style="color:var(--muted)">（上限 100 · 最大吞吐 <b class="num" id="eq-cap">16.7 /s</b>）</span>
-        </div>
-
-        <div class="gauge-stack">
-          <div>
-            <div class="g-head">
-              <span>容器 CPU（示意：等网络回包为主；注：Python 单核 GIL 也可能让 4 核容器在 25% 就卡死）</span>
-              <b class="num" id="d-cpu-v">18%</b>
-            </div>
-            <div class="g-track"><div class="g-fill" id="d-cpu-f" style="background:var(--green)"></div></div>
-          </div>
-
-          <div>
-            <div class="g-head">
-              <span>实际在途并发 / 模型配额（上限封顶 100）</span>
-              <b class="num" id="d-conc-v">100 / 100 (100%)</b>
-            </div>
-            <div class="g-track"><div class="g-fill" id="d-conc-f"></div></div>
-          </div>
-
-          <div>
-            <div class="g-head">
-              <span>净积压增速 &amp; <span id="d-dur-lbl">30</span> 秒后理论排队数（忽略超时丢弃）</span>
-              <b class="num" id="d-queue-v">+8.3 /s · 积压 250 个</b>
-            </div>
-            <div class="g-track"><div class="g-fill" id="d-queue-f" style="background:var(--amber)"></div></div>
-          </div>
-        </div>
-
-        <div class="callout danger" id="labD-msg" aria-live="polite"></div>
-
-        <div class="takeaway-strip">
-          <b>记住两件事：</b>① 超载（到达速率 &gt; 处理上限）不存在稳定排队长度，队列会随时间<strong>持续线性拉长</strong>直到触发超时或拒绝；② 在图上标出<strong>容量上限红线</strong>，留多少安全余量取决于你的扩容速度、流量波峰和下游耗时抖动。
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 6: SYMPTOM TO CAUSE DRILL-DOWN -->
-    <section id="sec-drill">
-      <div class="sec-head">
-        <span class="sec-num">06</span>
-        <h2>症状下钻实验：看到同一条请求变慢，下一步查哪？</h2>
-      </div>
-      <p class="sec-lead">先看清楚 <strong>单次请求的 Trace 瀑布图</strong>（固定 1200ms 横轴刻度，方便肉眼比长短），猜一下你下一步应该先查哪里，再点选项揭晓。</p>
-
-      <div class="lab">
-        <div class="lab-eyebrow">实验 E · 单次请求 Trace 定位演练（统一口径：调用方 → 入口网关 → 当前服务 → 下游依赖）</div>
-
-        <div class="btn-group" id="labE-cases">
-          <button class="btn active" type="button" aria-pressed="true" data-c="a">现场 A（调用方 560ms vs 代码 220ms）</button>
-          <button class="btn" type="button" aria-pressed="false" data-c="b">现场 B（调用方飙到 1,180ms）</button>
-          <button class="btn" type="button" aria-pressed="false" data-c="c">现场 C（调用方 740ms，模型正常）</button>
-        </div>
-
-        <div class="wf-wrap">
-          <div class="wf-axis">
-            <span>观测位置</span>
-            <div class="wf-ticks"><span>0ms</span><span>300ms</span><span>600ms</span><span>900ms</span><span>1200ms</span></div>
-            <span style="text-align:right">耗时</span>
-          </div>
-          <div class="wf-row">
-            <div><strong>调用方总耗时</strong></div>
-            <div class="wf-track"><div class="wf-bar" id="e-caller" style="background:var(--gray-bar)"></div></div>
-            <div class="wf-val num" id="e-caller-v">560ms</div>
-          </div>
-          <div class="wf-row">
-            <div>↳ <strong>入口网关 / Ingress</strong></div>
-            <div class="wf-track"><div class="wf-bar" id="e-ingress" style="background:var(--purple)"></div></div>
-            <div class="wf-val num" id="e-ingress-v">520ms</div>
-          </div>
-          <div class="wf-row">
-            <div>&nbsp;&nbsp;↳ <strong>服务处理函数</strong></div>
-            <div class="wf-track"><div class="wf-bar" id="e-handler" style="background:var(--blue)"></div></div>
-            <div class="wf-val num" id="e-handler-v">220ms</div>
-          </div>
-          <div class="wf-row">
-            <div style="color:var(--muted)">&nbsp;&nbsp;&nbsp;&nbsp;· 依赖 A：Redis 特征</div>
-            <div class="wf-track"><div class="wf-bar" id="e-redis" style="background:var(--green)"></div></div>
-            <div class="wf-val num" id="e-redis-v">35ms</div>
-          </div>
-          <div class="wf-row">
-            <div style="color:var(--muted)">&nbsp;&nbsp;&nbsp;&nbsp;· 依赖 B：下游模型 API</div>
-            <div class="wf-track"><div class="wf-bar" id="e-model" style="background:var(--amber)"></div></div>
-            <div class="wf-val num" id="e-model-v">155ms</div>
-          </div>
-        </div>
-
-        <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:6px;">
-          根据这张 Trace，你下一步应该优先查哪里？
-        </div>
-        <div class="quiz-choices" id="labE-choices"></div>
-        <div class="callout info" id="labE-msg" aria-live="polite" style="display:none"></div>
-
-        <div class="takeaway-strip">
-          <b>两个容易踩的统计雷：</b>
-          ① <strong>不要拿两条独立的 P95 曲线直接相减</strong>（服务 P95 和模型 P95 可能来自完全不同的请求），精确拆分要看同一条请求的 Trace；
-          ② 计时口诀：串行相加，同时开始且等待全部完成取最慢（一般看关键路径），嵌套子调用单看归因不重复加。
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 7: 3 SERVICE TEMPLATES + HANDS-ON CODE -->
-    <section id="sec-templates">
-      <div class="sec-head">
-        <span class="sec-num">07</span>
-        <h2>按你的服务类型抄模板 + 最小埋点/PromQL 示例</h2>
-      </div>
-      <p class="sec-lead">算法与 AI 服务常见形态主要分三类。切到你的服务类型，对照下表把 4 组核心指标配齐（每张图只放同单位指标，并加上发版虚线）：</p>
-
-      <div class="tab-bar" role="tablist" aria-label="服务类型模板" id="bp-tabs">
-        <button class="tab-btn" type="button" role="tab" aria-selected="true" data-bp="sync">① 同步 API 服务</button>
-        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-bp="stream">② 流式 Agent / SSE</button>
-        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-bp="async">③ 异步任务队列</button>
-      </div>
-
-      <div class="card" role="tabpanel" id="bp-panel">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-          <div>
-            <h3 style="margin:0 0 3px" id="bp-title"></h3>
-            <div style="font-size:13.5px;color:var(--muted)" id="bp-ex"></div>
-          </div>
-          <span class="tag tag-blue">每图单单位 · 含发版线</span>
-        </div>
-
-        <div class="mini-dash" id="bp-dash"></div>
-
-        <div class="spec-table-wrap">
-          <table class="spec-table">
-            <thead>
-              <tr>
-                <th style="width:96px">维度</th>
-                <th>核心必配指标</th>
-                <th>关键口径与易漏坑</th>
-              </tr>
-            </thead>
-            <tbody id="bp-tbody"></tbody>
-          </table>
-        </div>
-
-        <div class="callout warn" id="bp-extra"></div>
-      </div>
-
-      <!-- Collapsible Minimal Hands-on Code -->
-      <details class="code-fold">
-        <summary>动手做一次：同步 API 最小 Python 埋点 + PromQL 查询 P95</summary>
-        <div class="code-fold-body">
-          <p style="margin:0 0 8px;font-size:14px;color:var(--muted)">
-            注意两个 AI 最常写错的细节：① 使用 <code>time.monotonic()</code> 而不是系统时钟；② 自定义 <code>buckets</code> 覆盖你的 SLO 阈值和 LLM 长耗时（Prometheus 默认桶最大只到 10s，30s 请求全进 <code>+Inf</code> 会导致 P99 永远卡在 10s）。
-          </p>
-          <pre class="code-block">import time
-from prometheus_client import Counter, Histogram
-
-REQUESTS = Counter(
-    "service_requests_total",
-    "Total requests by route, outcome and fallback",
-    ["route", "outcome", "fallback"],  # 严禁放 user_id / request_id 等高基数标签！
-)
-DURATION = Histogram(
-    "service_request_duration_seconds",
-    "Request duration in seconds",
-    ["route", "outcome"],
-    buckets=[0.05, 0.1, 0.2, 0.3, 0.5, 1.0, 2.0, 5.0, 15.0, 30.0, 60.0],
+latency = Histogram(
+    "api_duration_seconds", "Time at API boundary",
+    ["route", "outcome", "fallback", "biz_code"],
+    buckets=(.01, .05, .1, .15, .2, .3, .4, .5, 1, 2, 5)
 )
 
-def handle(request):
-    started = time.monotonic()
-    outcome, used_fallback = "error", "false"
-    try:
-        res, used_fallback = run_with_optional_fallback(request)
-        outcome = "ok"
-        return res
-    finally:
-        # route 用路由模板如 "/v1/recommend"，绝不用含参数的完整 URL
-        REQUESTS.labels(route="/v1/recommend", outcome=outcome, fallback=str(used_fallback).lower()).inc()
-        DURATION.labels(route="/v1/recommend", outcome=outcome).observe(time.monotonic() - started)</pre>
+def finish(start, outcome, used_backup, code):
+    if outcome not in {"ok", "error", "biz_reject", "canceled"}:
+        outcome = "error"
+    if code not in {"ok", "invalid", "timeout", "other"}:
+        code = "other"
+        outcome = "error"
+    latency.labels(
+        "/recommend", outcome,
+        "yes" if used_backup else "no", code
+    ).observe(perf_counter() - start)
 
-          <p style="margin:0 0 6px;font-size:14px;font-weight:700;color:var(--ink)">查询最近 5 分钟纯成功请求的 P95（多实例必须先按 <code>le</code> 汇总桶，绝不对多 Pod 的 P95 求平均）：</p>
-          <pre class="code-block">histogram_quantile(
+# start = perf_counter()  # 请求进入
+# finish(start, "ok", True, "ok")  # 备用模型救回</pre>
+     <p>分桶在目标 0.5 秒处留一条精确边界，所有实例使用相同桶；若监控大模型等长耗时接口，需自定义覆盖至 60–120 秒的桶（默认最大桶只到 10 秒，超时全进 <code>+Inf</code> 会让 P99 卡在 10 秒）。标签限定枚举和路由模板，禁止把用户 ID、请求 ID、原始 URL、提示词或报错全文做成标签，它们会制造大量时间序列。</p>
+     <h3>最近 5 分钟，成功请求的 P95 秒数</h3>
+<pre>histogram_quantile(
   0.95,
-  sum by (le, route) (
-    rate(service_request_duration_seconds_bucket{outcome="ok"}[5m])
+  sum by (le) (
+    rate(api_duration_seconds_bucket{
+      route="/recommend",outcome="ok"
+    }[5m])
   )
 )</pre>
-          <p style="margin:0;font-size:13.5px;color:var(--muted)">
-            直方图分位数属于桶内插值估算，因此务必让桶边界贴近你的 SLO 目标（例如目标 300ms 就放 <code>0.3</code> 桶）。
-          </p>
-        </div>
-      </details>
-    </section>
-
-    <!-- SECTION 8: SPOT THE BUG GAME -->
-    <section id="sec-game">
-      <div class="sec-head">
-        <span class="sec-num">08</span>
-        <h2>实战演练：「看板找茬」小游戏</h2>
-      </div>
-      <p class="sec-lead">下面是一张模拟的线上服务监控首页，里面故意埋了 <strong>5 处真实踩坑</strong> 和 <strong>1 张合格卡片</strong>。点击你觉得有问题的卡片试试看：</p>
-
-      <div class="lab">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-          <strong style="color:var(--ink);font-size:15px;">点击排查有隐患的面板卡片</strong>
-          <span class="tag tag-blue num" id="game-score">已找出 0 / 5 处隐患</span>
-        </div>
-
-        <div class="game-grid" id="game-grid"></div>
-        <div class="callout info" id="game-feedback" aria-live="polite">
-          提示：像评审同事的看板一样追问三句话——<strong>这条线测的是什么？它为什么升高？出事了该查哪？</strong>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 9: ALERTING, CHECKLIST & AI PROMPT -->
-    <section id="sec-ai">
-      <div class="sec-head">
-        <span class="sec-num">09</span>
-        <h2>告警分级、上线自查 &amp; 写给 AI 的提示词模板</h2>
-      </div>
-      <p class="sec-lead">告警原则只有一条：<strong>按影响程度与处理时限分级，规则越简单越容易验证</strong>。单次 500 不需要半夜叫醒人。</p>
-
-      <div class="tier-grid">
-        <div class="tier-card p1">
-          <strong>P1 · 立即响应（电话 / 强提醒）</strong>
-          核心症状持续违背 SLO（如最近 5 分钟有效样本 ≥ 100 且可用率跌破阈值、采集探针 <code>up == 0</code> 持续 3 分钟）。
-        </div>
-        <div class="tier-card p2">
-          <strong>P2 · 工作时段处理（告警群）</strong>
-          降级比例持续高于预期基线、队列最老任务等待超阈值、<code>biz_reject</code> 或 <code>canceled</code> 相比昨日同期突增。
-        </div>
-        <div class="tier-card p3">
-          <strong>P3 · 只看板观察（巡检复盘）</strong>
-          资源余量变化、发版前后耗时微幅波动。新策略/降级上线后坚持<strong>当天看、第 2 天看、跑满 7 天再看</strong>。
-        </div>
-      </div>
-
-      <div class="card" style="margin-bottom:18px;">
-        <div class="progress-head">
-          <span>上线前 5 问自查（勾选状态自动保存在本地浏览器）</span>
-          <span class="num" id="chk-score">0 / 5 项完成</span>
-        </div>
-        <div class="progress-track"><div class="progress-fill" id="chk-bar"></div></div>
-
-        <div class="check-list" id="chk-list" style="margin-bottom:0;">
-          <label class="check-item"><input type="checkbox" data-k="c1" /><span><strong>口径能脱口而出</strong>：随便指一条曲线，我能 5 秒说清测什么、起止点在哪，不用回头问 AI。</span></label>
-          <label class="check-item"><input type="checkbox" data-k="c2" /><span><strong>延迟与 SLO 完整</strong>：同时监控成功 P95/P99、失败延迟与有效成功率，自定义了覆盖长耗时的 Histogram 分桶。</span></label>
-          <label class="check-item"><input type="checkbox" data-k="c3" /><span><strong>三维度正交不丢信息</strong>：<code>outcome</code>、<code>fallback</code>、下游依赖结果独立记录，上线前写明了预期降级率。</span></label>
-          <label class="check-item"><input type="checkbox" data-k="c4" /><span><strong>无盲区也无噪音</strong>：未用 <code>or vector(0)</code> 遮盖断联；<code>biz_reject</code> / <code>canceled</code> 独立监控突增、不误叫醒人。</span></label>
-          <label class="check-item"><input type="checkbox" data-k="c5" /><span><strong>看板清晰分层</strong>：已与算法效果看板分离，瓶颈指标标了容量上限线，并加了 <code>version</code> 或发版标记。</span></label>
-        </div>
-      </div>
-
-      <div class="prompt-card">
-        <div class="prompt-top">
-          <span>一键复制：让 AI 帮你写监控埋点与 Grafana 面板的标准提示词</span>
-          <button class="btn active" type="button" id="copy-prompt-btn">复制提示词</button>
-        </div>
-        <pre class="prompt-pre" id="prompt-text">请为当前服务补齐「服务稳定性监控」埋点与 Grafana 看板，严格遵守以下工程规范：
-
-1. 基本信息
-   - 服务类型：[同步 API / 流式 Agent(SSE) / 异步任务队列]
-   - 核心下游依赖：[外部大模型 API / GPU 推理 / Redis / 数据库]
-   - SLO 目标：[例如：30 天内 99% 有效请求在 300ms 内成功完成]
-   - 预期降级率上限：[例如：&lt; 2%]
-
-2. 看板分层与边界（禁止混入模型准确率、业务转化率等算法效果指标）
-   - L1 症状总览（用于告警）：有效请求量、有效可用率、SLO 达标率、核心路由成功 P95、下游可用率
-   - L2 分路由四指标 / L3 下游依赖 / L4 容器与运行时
-
-3. 指标命名与正交维度（禁止把 user_id / request_id / trace_id / 完整 URL / 原始异常串放入 label）
-   - request_total{route, outcome, fallback, version}
-     * outcome 取值：ok / biz_reject / canceled / error
-     * fallback 取值：true / false（触发降级时另记 fallback_total{reason}）
-     * 若接口规范要求统一返回 HTTP 200，必须把业务 code 映射进 outcome
-   - request_duration_seconds{route, outcome}（使用 Histogram，自定义 buckets 覆盖 SLO 阈值及长耗时，如 LLM 场景覆盖至 60s–120s）
-   - dependency_duration_seconds{dep, dep_outcome}（单独埋出下游模型/DB 耗时与结果：ok/timeout/rate_limited/error）
-   - 饱和度与特性指标：
-     * 同步：inflight_requests（面板标出容量上限红线）
-     * 流式：active_streams、ttft_seconds（首个用户可见内容）、output_tokens_total（总吞吐）与单会话生成速率、每会话步数
-     * 异步：queue_enqueued_total、queue_completed_total、queue_wait_seconds、task_exec_seconds、queue_depth、queue_oldest_age_seconds
-
-4. PromQL 与告警硬约束
-   - 多实例计算分位数必须先 sum by (le, ...) 再用 histogram_quantile，严禁对各 Pod 的 P95 求平均。
-   - 严禁使用 or vector(0) 填补缺失数据；用 up == 0 或 absent() 单独监控采集断联。
-   - biz_reject 与 canceled 不计入可用率分母、不触发高优电话告警，但单独建面板并对突增设提醒。
-   - 为看板上每张图附一句中文口径说明（测什么、计时起点和终点、容量上限）。</pre>
-      </div>
-    </section>
-
-    <footer>
-      <div class="ref-links">
-        <span><strong>延伸参考：</strong></span>
-        <a href="https://sre.google/sre-book/monitoring-distributed-systems/" target="_blank" rel="noopener">Google SRE Book · Ch.6 Monitoring</a>
-        <a href="https://sre.google/sre-book/service-level-objectives/" target="_blank" rel="noopener">Google SRE Book · Ch.4 SLO</a>
-        <a href="https://prometheus.io/docs/prometheus/latest/querying/functions/#histogram_quantile" target="_blank" rel="noopener">Prometheus histogram_quantile 文档</a>
-        <a href="https://www.brendangregg.com/usemethod.html" target="_blank" rel="noopener">USE Method</a>
-      </div>
-      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-        <span>服务监控简明交互指南 · 面向算法与 AI 应用工程团队</span>
-        <a href="../">← 返回交互式学习中心</a>
-      </div>
-    </footer>
-
-  </main>
-</div>
-
+     <p>先算各实例桶速率，用 <code>sum by (le)</code> 合并同边界的桶，再估算分位数。直接平均实例 P95 会算错。要按路由拆开，就保留 <code>le, route</code> 两个标签。</p>
+     <h3>500 ms 内成功的有效请求占比</h3>
+<pre>sum(rate(api_duration_seconds_bucket{
+  route="/recommend",outcome="ok",le="0.5"
+}[5m]))
+/
+sum(rate(api_duration_seconds_count{
+  route="/recommend",outcome=~"ok|error"
+}[5m]))</pre>
+     <p>这是短窗口观察值。统计整月用同一口径汇总整个窗口的增量。上线前预初始化已知标签组合，避免全失败时缺少成功序列。采集不全或分母为零时单独标记状态。</p>
+    </details>
+   </section>
+   <section id="review">
+    <div class="num">08</div>
+    <h2>给这张看板找找茬</h2>
+    <p>一个文档解析服务刚交接给你。下面四个数字都来自真实可测的量，但少了关键信息。点开每一项，看看交接时该追问什么。</p>
+    <div class="lab">
+     <div class="row"><h3>文档解析 · 值班概览</h3><span id="found" class="meta mono" aria-live="polite">0 / 4</span></div>
+     <div class="faults" id="faults" role="group" aria-label="点选要核对的指标">
+      <button>Queue P95<span class="value">2.4s</span></button>
+      <button>平均耗时<span class="value">620 ms</span></button>
+      <button>HTTP 200<span class="value">100%</span></button>
+      <button>在途任务<span class="value">48</span></button>
+     </div>
+     <div class="result" id="critique" aria-live="polite">先看 Queue P95。你能说清楚它从哪一刻开始计时吗？</div>
+    </div>
+    <h3>哪种告警值得半夜打电话？</h3>
+    <p>按影响和处理时限分级。下面的阈值用于演练，接入时要按服务目标、流量和历史波动校准。</p>
+    <dl>
+     <div class="definition"><dt><b class="danger">立刻电话</b></dt><dd>核心接口最近 5 分钟至少有 500 次有效请求，按时成功率低于 90%，持续 3 分钟。值班人先核对灰度范围，暂停放量，必要时回滚。入口完全无流量也要靠独立探测发现。</dd></div>
+     <div class="definition"><dt><b>发给值班群</b></dt><dd>交付仍达标，但降级率持续超预期、采集断联、拒绝或主动取消突增。指定负责人核查，结合外部探测确认影响再升级。</dd></div>
+     <div class="definition"><dt><b>工作日处理</b></dt><dd>一周内高峰剩余容量逐日缩小。建扩容任务，写清负责人和下次高峰前的验证时间。</dd></div>
+    </dl>
+    <p style="margin-top:18px">同一次故障按服务和版本合并通知。每条告警附影响范围、看板和处理步骤，恢复后发一条解除通知。用历史故障回放，看看它何时响、何时停。</p>
+   </section>
+   <section id="prompt">
+    <div class="num">09</div>
+    <h2>请 AI 审一遍自己的看板</h2>
+    <p>提示词会带上你在接入模板里选的服务类型。先补齐方括号里的约定，再让 AI 对照埋点查漏。提交前去掉真实请求、凭证和内部地址。</p>
+    <label for="promptText" class="small" style="display:block;margin-top:20px">可直接编辑，修改后保留你的版本</label>
+    <textarea id="promptText" rows="11" spellcheck="false"></textarea>
+    <div class="row"><button id="copy" class="primary">复制提示词</button><span id="copyState" role="status" class="small"></span></div>
+   </section>
+  </article>
+ </div>
+</main>
+<footer class="wrap row"><span>服务监控到底该看什么？ · 文中数据均为模拟</span><span class="inline"><a href="https://sre.google/sre-book/monitoring-distributed-systems/" target="_blank" rel="noopener">SRE Book Ch.6</a><a href="https://sre.google/sre-book/service-level-objectives/" target="_blank" rel="noopener">SLO</a><a href="https://prometheus.io/docs/prometheus/latest/querying/functions/#histogram_quantile" target="_blank" rel="noopener">PromQL 分位数</a><a href="../">返回主页</a><a href="#top">回到顶部 ↑</a></span></footer>
 <script>
-(function () {
-  // ===== 0. Theme Toggle & Reading Progress + ScrollSpy =====
-  const root = document.documentElement;
-  const themeBtn = document.getElementById('theme-toggle');
-  const themeLabel = document.getElementById('theme-label');
-  const themeIcon = document.getElementById('theme-icon');
-
-  function getEffectiveTheme() {
-    const saved = root.getAttribute('data-theme');
-    if (saved) return saved;
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
-
-  function applyTheme(t) {
-    if (t) root.setAttribute('data-theme', t);
-    const eff = getEffectiveTheme();
-    themeIcon.textContent = eff === 'dark' ? '☀' : '☾';
-    themeLabel.textContent = eff === 'dark' ? '浅色' : '深色';
-  }
-
-  try {
-    const saved = localStorage.getItem('mon-guide-theme');
-    if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved);
-  } catch (e) {}
-  applyTheme();
-
-  themeBtn.addEventListener('click', () => {
-    const next = getEffectiveTheme() === 'dark' ? 'light' : 'dark';
-    applyTheme(next);
-    try { localStorage.setItem('mon-guide-theme', next); } catch (e) {}
-  });
-
-  const progressLine = document.getElementById('read-progress');
-  const tocLinks = Array.from(document.querySelectorAll('.toc a[data-sec]'));
-  const sections = tocLinks.map(a => document.getElementById(a.dataset.sec)).filter(Boolean);
-
-  function onScroll() {
-    const docH = document.documentElement.scrollHeight - window.innerHeight;
-    const ratio = docH > 0 ? Math.min(1, Math.max(0, window.scrollY / docH)) : 0;
-    progressLine.style.transform = `scaleX(${ratio.toFixed(4)})`;
-
-    let currentId = sections[0]?.id;
-    const offset = 130;
-    for (const sec of sections) {
-      if (sec.getBoundingClientRect().top <= offset) currentId = sec.id;
-    }
-    tocLinks.forEach(a => a.classList.toggle('current', a.dataset.sec === currentId));
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-
-  // ===== OPENING HOOK QUIZ =====
-  const hookSamples = [
-    { v: 12, err: true }, { v: 14, err: true }, { v: 15, err: true }, { v: 18, err: true },
-    { v: 150 }, { v: 160 }, { v: 168 }, { v: 175 }, { v: 180 }, { v: 185 },
-    { v: 192 }, { v: 198 }, { v: 205 }, { v: 210 }, { v: 216 }, { v: 222 },
-    { v: 228 }, { v: 234 }, { v: 238 }, { v: 245 }
-  ];
-
-  function renderHookBars() {
-    const box = document.getElementById('hook-bars');
-    box.innerHTML = hookSamples.map(s => {
-      const h = Math.max(8, Math.round((s.v / 260) * 100));
-      const bg = s.err ? 'var(--red)' : 'var(--blue)';
-      return `<div style="flex:1;height:${h}%;background:${bg};border-radius:3px 3px 0 0;" title="${s.v}ms ${s.err ? '失败' : '成功'}"></div>`;
-    }).join('');
-  }
-  renderHookBars();
-
-  document.getElementById('hook-btns').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-ans]');
-    if (!btn) return;
-    document.querySelectorAll('#hook-btns .btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const rev = document.getElementById('hook-reveal');
-    const msg = document.getElementById('hook-msg');
-    rev.classList.add('open');
-    if (btn.dataset.ans === 'celebrate') {
-      msg.innerHTML = '<strong>差点踩进最经典的监控陷阱！</strong>发版后平均耗时下降了 14.7%，不是因为代码变快了，而是 20% 的请求在 15ms 内直接报错返回，硬生生把平均值拉低了。';
-    } else {
-      msg.innerHTML = '<strong>直觉很准！</strong>只看「平均耗时」会把 4 个 15ms 快速失败的请求混进统计，制造出“性能变快”的假象——而此时真实失败率已经飙到 20%。';
-    }
-  });
-
-  // ===== LAB A: THREE ZEROS + 6H vs 7D TREND =====
-  let labAState = 'healthy';
-  const vec0Toggle = document.getElementById('vec0-toggle');
-
-  function renderLabA() {
-    const vec0 = vec0Toggle.checked;
-    const upEl = document.getElementById('z-up');
-    const qpsEl = document.getElementById('z-qps');
-    const errEl = document.getElementById('z-err');
-    const msgEl = document.getElementById('labA-msg');
-
-    if (labAState === 'healthy') {
-      upEl.textContent = '1 (在线)'; upEl.style.color = 'var(--green)';
-      qpsEl.textContent = '42.0 /s'; qpsEl.style.color = 'var(--ink)';
-      errEl.textContent = '0.00%'; errEl.style.color = 'var(--green)';
-      msgEl.className = 'callout ok';
-      msgEl.innerHTML = '<strong>状态确认：真正健康的 0 错误。</strong>采集在线（<code>up == 1</code>）、有稳定流量（42/s）、错误计数为 0，这才是可以放心的绿色。';
-    } else if (labAState === 'notraffic') {
-      upEl.textContent = '1 (在线)'; upEl.style.color = 'var(--green)';
-      qpsEl.textContent = '0.0 /s'; qpsEl.style.color = 'var(--muted)';
-      if (vec0) {
-        errEl.textContent = '0.00% (填0)'; errEl.style.color = 'var(--amber)';
-        msgEl.className = 'callout warn';
-        msgEl.innerHTML = '<strong>看似美观，埋下隐患：</strong>凌晨没人请求时错误率是 <code>0 / 0 = NaN</code>。虽然现在只是无流量（<code>up == 1</code>），但一旦习惯写 <code>or vector(0)</code>，切到「状态 3」看看会发生什么！';
-      } else {
-        errEl.textContent = 'No data (0/0)'; errEl.style.color = 'var(--muted)';
-        msgEl.className = 'callout info';
-        msgEl.innerHTML = '<strong>状态确认：无流量（不是故障）。</strong>错误率显示 <code>No data</code> 是因为分母为 0，但同屏看到 <code>up == 1</code> 且 QPS = 0，一眼就知道只是凌晨低谷。';
-      }
-    } else {
-      upEl.textContent = '0 (断联!)'; upEl.style.color = 'var(--red)';
-      qpsEl.textContent = vec0 ? '0.0 /s (填0)' : 'No data';
-      qpsEl.style.color = vec0 ? 'var(--amber)' : 'var(--red)';
-      if (vec0) {
-        errEl.textContent = '0.00% (假绿!)'; errEl.style.color = 'var(--green)';
-        msgEl.className = 'callout danger';
-        msgEl.innerHTML = '<strong>致命盲区触发！</strong>采集进程已经挂了（<code>up == 0</code>），服务生死未卜——但因为 PromQL 写了 <code>or vector(0)</code>，面板上竟然稳稳显示 <strong>0.00% 错误率</strong>，彻底掩盖了监控失明！';
-      } else {
-        errEl.textContent = 'No data'; errEl.style.color = 'var(--red)';
-        msgEl.className = 'callout danger';
-        msgEl.innerHTML = '<strong>立刻识别采集断联！</strong>没有用 <code>or vector(0)</code> 强行抹平，同时 <code>up == 0</code> 立刻触发告警，不会把「失明」误当成「平安无事」。';
-      }
-    }
-  }
-
-  document.getElementById('labA-btns').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-z]');
-    if (!btn) return;
-    document.querySelectorAll('#labA-btns .btn').forEach(b => {
-      b.classList.remove('active');
-      b.setAttribute('aria-pressed', 'false');
-    });
-    btn.classList.add('active');
-    btn.setAttribute('aria-pressed', 'true');
-    labAState = btn.dataset.z;
-    renderLabA();
-  });
-  vec0Toggle.addEventListener('change', renderLabA);
-  renderLabA();
-
-  // 6h vs 7d Trend SVG
-  function renderTrend(win) {
-    const svg = document.getElementById('trend-svg');
-    const msg = document.getElementById('trend-msg');
-    if (win === '6h') {
-      svg.innerHTML = `
-        <line x1="36" y1="122" x2="626" y2="122" stroke="var(--line-strong)" stroke-width="1"/>
-        <line x1="36" y1="16" x2="36" y2="122" stroke="var(--line-strong)" stroke-width="1"/>
-        <path d="M40 34 C120 30, 210 38, 290 48 C370 62, 460 95, 540 112 L620 116" fill="none" stroke="var(--blue)" stroke-width="2.6" stroke-linecap="round"/>
-        <text x="42" y="138" font-size="11" fill="var(--muted)" font-family="var(--mono)">18:00</text>
-        <text x="230" y="138" font-size="11" fill="var(--muted)" font-family="var(--mono)">20:00</text>
-        <text x="420" y="138" font-size="11" fill="var(--muted)" font-family="var(--mono)">22:00</text>
-        <text x="588" y="138" font-size="11" fill="var(--muted)" font-family="var(--mono)">24:00</text>
-        <text x="6" y="26" font-size="10.5" fill="var(--muted)" font-family="var(--mono)">高</text>
-        <text x="6" y="120" font-size="10.5" fill="var(--muted)" font-family="var(--mono)">低</text>
-      `;
-      msg.innerHTML = '<strong>只看 6 小时：</strong>流量一路断崖式下跌，新人值班很容易吓一跳，以为服务挂了或上游切流了。切到「最近 7 天」对比看看 →';
-    } else {
-      svg.innerHTML = `
-        <line x1="36" y1="122" x2="626" y2="122" stroke="var(--line-strong)" stroke-width="1"/>
-        <line x1="36" y1="16" x2="36" y2="122" stroke="var(--line-strong)" stroke-width="1"/>
-        <path d="M40 114 Q62 34 84 42 Q105 56 124 114 Q146 32 168 40 Q189 58 208 114 Q230 34 252 44 Q273 56 292 114 Q314 30 336 38 Q357 54 376 114 Q398 34 420 40 Q441 56 460 114 Q482 32 504 42 Q525 56 544 114 Q566 36 588 44 Q606 60 622 115" fill="none" stroke="var(--blue)" stroke-width="2.4" stroke-linecap="round"/>
-        <line x1="468" y1="16" x2="468" y2="122" stroke="var(--purple)" stroke-width="1.6" stroke-dasharray="4 3"/>
-        <text x="474" y="28" font-size="11" fill="var(--purple)" font-family="var(--mono)" font-weight="700">v2.4 发版</text>
-        <text x="48" y="138" font-size="11" fill="var(--muted)" font-family="var(--mono)">D-6</text>
-        <text x="215" y="138" font-size="11" fill="var(--muted)" font-family="var(--mono)">D-4</text>
-        <text x="382" y="138" font-size="11" fill="var(--muted)" font-family="var(--mono)">D-2</text>
-        <text x="565" y="138" font-size="11" fill="var(--muted)" font-family="var(--mono)">今天</text>
-      `;
-      msg.innerHTML = '<strong>拉长到 7 天：</strong>一眼看出每天早晚有固定波峰、半夜固定归零；加上 <code>v2.4 发版</code> 垂直虚线，还能直接对比发版前后的基线变化。';
-    }
-  }
-  document.getElementById('trend-btns').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-win]');
-    if (!btn) return;
-    document.querySelectorAll('#trend-btns .btn').forEach(b => {
-      b.classList.remove('active');
-      b.setAttribute('aria-pressed', 'false');
-    });
-    btn.classList.add('active');
-    btn.setAttribute('aria-pressed', 'true');
-    renderTrend(btn.dataset.win);
-  });
-  renderTrend('6h');
-
-  // ===== LAB B: VARIABLE-DRIVEN LATENCY DISTRIBUTION =====
-  const BASE_OK = [140, 148, 154, 160, 166, 172, 178, 184, 188, 192, 196, 202, 208, 214, 218, 224, 230, 235, 240, 245];
-  const sSlow = document.getElementById('s-slow');
-  const sFail = document.getElementById('s-fail');
-  let failMs = 15;
-  let selectedBarIdx = -1;
-
-  function fmtMs(v) {
-    return v >= 1000 ? (v / 1000).toFixed(v % 1000 === 0 ? 1 : 2) + ' s' : Math.round(v) + ' ms';
-  }
-
-  function nearestRank(sortedArr, p) {
-    if (!sortedArr.length) return null;
-    const idx = Math.min(sortedArr.length - 1, Math.max(0, Math.ceil(p * sortedArr.length) - 1));
-    return sortedArr[idx];
-  }
-
-  function renderLabB() {
-    const nSlow = Number(sSlow.value);
-    const nFail = Number(sFail.value);
-    document.getElementById('v-slow').textContent = nSlow;
-    document.getElementById('v-fail').textContent = nFail;
-
-    // Build exactly 20 requests from the same fixed base
-    const nNormal = 20 - nSlow - nFail;
-    const samples = [];
-    for (let i = 0; i < nNormal; i++) samples.push({ v: BASE_OK[i], t: 'ok' });
-    for (let i = 0; i < nSlow; i++) samples.push({ v: 4500 + i * 250, t: 'slow' });
-    for (let i = 0; i < nFail; i++) samples.push({ v: failMs === 15 ? 12 + i * 2 : 10000, t: 'err' });
-    samples.sort((a, b) => a.v - b.v);
-
-    const allVals = samples.map(s => s.v);
-    const avg = allVals.reduce((a, b) => a + b, 0) / allVals.length;
-    const p50 = nearestRank(allVals, 0.50);
-    const p95 = nearestRank(allVals, 0.95);
-    const okSamples = samples.filter(s => s.t !== 'err');
-    const okVals = okSamples.map(s => s.v);
-    const okP95 = nearestRank(okVals, 0.95);
-    const sr = (okSamples.length / 20) * 100;
-    const sloGood = okSamples.filter(s => s.v <= 300).length;
-    const sloPct = (sloGood / 20) * 100;
-
-    // Render bars (linear scale 0..500ms -> 0..144px)
-    const stage = document.getElementById('labB-stage');
-    stage.querySelectorAll('.req-col').forEach(el => el.remove());
-
-    const maxLinear = 500;
-    const plotPx = 144;
-
-    samples.forEach((s, i) => {
-      const col = document.createElement('div');
-      col.className = 'req-col' + (i === selectedBarIdx ? ' selected' : '');
-      col.setAttribute('tabindex', '0');
-      col.setAttribute('role', 'button');
-      col.setAttribute('aria-label', `第${i + 1}快请求，${fmtMs(s.v)}，${s.t === 'err' ? '失败' : '成功'}`);
-
-      const capped = s.v > maxLinear;
-      const hPx = capped ? plotPx : Math.max(5, Math.round((s.v / maxLinear) * plotPx));
-      const bar = document.createElement('div');
-      bar.className = `req-bar ${s.t}${capped ? ' capped' : ''}`;
-      bar.style.height = hPx + 'px';
-
-      if (capped) {
-        const cap = document.createElement('span');
-        cap.className = 'req-cap-label';
-        cap.textContent = '↑' + (s.v >= 1000 ? (s.v / 1000).toFixed(s.v % 1000 === 0 ? 0 : 1) + 's' : s.v);
-        bar.appendChild(cap);
-      }
-      if (i === 9) {
-        const pin = document.createElement('span');
-        pin.className = 'req-pin';
-        pin.textContent = 'P50';
-        bar.appendChild(pin);
-      }
-      if (i === 18) {
-        const pin = document.createElement('span');
-        pin.className = 'req-pin';
-        pin.style.background = 'var(--red)';
-        pin.textContent = 'P95';
-        bar.appendChild(pin);
-      }
-
-      const idx = document.createElement('span');
-      idx.className = 'req-idx';
-      idx.textContent = i + 1;
-
-      const inspect = () => {
-        selectedBarIdx = i;
-        stage.querySelectorAll('.req-col').forEach((c, idx2) => c.classList.toggle('selected', idx2 === i));
-        const role = i === 9 ? '（恰好是 P50 / 第 10 快）' : i === 18 ? '（恰好是 P95 / 第 19 快 / 倒数第 2 慢）' : '';
-        document.getElementById('labB-inspector').innerHTML =
-          `当前选中：<b>从快到慢第 ${i + 1} 根</b> · 耗时 <b class="num">${fmtMs(s.v)}</b> · 状态 <b>${s.t === 'err' ? '失败' : s.t === 'slow' ? '成功（长尾超 SLO）' : '成功（达标）'}</b> ${role}`;
-      };
-      col.addEventListener('click', inspect);
-      col.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); inspect(); } });
-
-      col.appendChild(bar);
-      col.appendChild(idx);
-      stage.appendChild(col);
-    });
-
-    // Position average line cleanly on same linear scale (clamped to top if >500ms)
-    const avgClamped = Math.min(avg, maxLinear);
-    const avgBottom = 28 + (avgClamped / maxLinear) * plotPx;
-    const avgLine = document.getElementById('labB-avg-line');
-    avgLine.style.bottom = avgBottom + 'px';
-    document.getElementById('labB-avg-tag').textContent = `混算平均 ${fmtMs(avg)}${avg > maxLinear ? ' ↑' : ''}`;
-
-    // Update 5 stat boxes from live calculated values
-    document.getElementById('b-avg').textContent = fmtMs(avg);
-    const p95El = document.getElementById('b-p95');
-    p95El.textContent = fmtMs(p95);
-    p95El.style.color = p95 > 300 ? 'var(--red)' : 'var(--ink)';
-
-    const okEl = document.getElementById('b-okp95');
-    okEl.textContent = okP95 !== null ? fmtMs(okP95) : 'N/A';
-    okEl.style.color = okP95 > 300 ? 'var(--amber)' : 'var(--green)';
-
-    const srEl = document.getElementById('b-sr');
-    srEl.textContent = sr.toFixed(0) + '%';
-    srEl.style.color = sr < 99 ? 'var(--red)' : 'var(--green)';
-
-    const sloEl = document.getElementById('b-slo');
-    sloEl.textContent = sloPct.toFixed(0) + '%';
-    sloEl.style.color = sloPct < 95 ? 'var(--red)' : 'var(--green)';
-
-    // Dynamic explanation text (always references live computed numbers!)
-    const msg = document.getElementById('labB-msg');
-    if (nSlow === 0 && nFail === 0) {
-      msg.className = 'callout ok';
-      msg.innerHTML = `<strong>全部健康达标：</strong>20 次模拟请求均在 300ms 内成功完成，混算平均 <b>${fmtMs(avg)}</b>、P50 <b>${fmtMs(p50)}</b>、P95 <b>${fmtMs(p95)}</b>，SLO 达标率 <b>100%</b>。`;
-    } else if (nFail > 0 && failMs === 15 && nSlow === 0) {
-      msg.className = 'callout danger';
-      msg.innerHTML = `<strong>快速失败假象：</strong>${nFail} 次请求 15ms 报错秒返，把混算平均耗时从 192ms 拉低到 <b>${fmtMs(avg)}</b>（看似变快！），但成功率已跌至 <b>${sr.toFixed(0)}%</b>，SLO 达标率仅 <b>${sloPct.toFixed(0)}%</b>。`;
-    } else if (nFail > 0 && failMs === 10000) {
-      msg.className = 'callout danger';
-      msg.innerHTML = `<strong>看清成功延迟与 SLO 的区别：</strong>${nFail} 次 10s 超时把混算 P95 拉到 <b>${fmtMs(p95)}</b>；拆分后虽能看到纯成功 P95 仍是 <b>${fmtMs(okP95)}</b>（说明正常路径没变慢），但超时算未达标，<strong>整体 SLO 达标率已跌到 ${sloPct.toFixed(0)}%</strong>，不能因为纯成功 P95 绿着就报喜！`;
-    } else if (nSlow === 1 && nFail === 0) {
-      msg.className = 'callout warn';
-      msg.innerHTML = `<strong>隐藏知识点——P95 也会漏掉长尾！</strong>20 次请求里有 1 次（5%）卡了 4.5s，但第 19 根柱子（P95）依然是 <b>${fmtMs(p95)}</b>！想抓更极端的卡顿，核心接口需要同时看 <b>P99</b> 或直接统计「超过 300ms 的请求数」。`;
-    } else {
-      msg.className = 'callout warn';
-      msg.innerHTML = `<strong>长尾冲击：</strong>20 次请求中有 ${nSlow} 次慢请求（≥4.5s）${nFail > 0 ? `、${nFail} 次失败` : ''}。此时 P50 仍是 <b>${fmtMs(p50)}</b>、混算平均 <b>${fmtMs(avg)}</b>，但 P95 已跳到 <b>${fmtMs(p95)}</b>，SLO 达标率降至 <b>${sloPct.toFixed(0)}%</b>。`;
-    }
-  }
-
-  function clearLabBPresetActive() {
-    document.querySelectorAll('#labB-presets .btn').forEach(b => b.classList.remove('active'));
-  }
-
-  sSlow.addEventListener('input', () => { clearLabBPresetActive(); selectedBarIdx = -1; renderLabB(); });
-  sFail.addEventListener('input', () => { clearLabBPresetActive(); selectedBarIdx = -1; renderLabB(); });
-
-  document.getElementById('fail-mode-btns').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-fm]');
-    if (!btn) return;
-    document.querySelectorAll('#fail-mode-btns .btn').forEach(b => {
-      b.classList.remove('active');
-      b.setAttribute('aria-pressed', 'false');
-    });
-    btn.classList.add('active');
-    btn.setAttribute('aria-pressed', 'true');
-    failMs = Number(btn.dataset.fm);
-    if (Number(sFail.value) === 0) sFail.value = 2;
-    clearLabBPresetActive();
-    selectedBarIdx = -1;
-    renderLabB();
-  });
-
-  document.getElementById('labB-presets').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-p]');
-    if (!btn) return;
-    clearLabBPresetActive();
-    btn.classList.add('active');
-    selectedBarIdx = -1;
-    const p = btn.dataset.p;
-    if (p === 'clean') { sSlow.value = 0; sFail.value = 0; }
-    if (p === 'one-slow') { sSlow.value = 1; sFail.value = 0; }
-    if (p === 'two-slow') { sSlow.value = 2; sFail.value = 0; }
-    if (p === 'fast-fail') { sSlow.value = 0; sFail.value = 4; failMs = 15; }
-    if (p === 'timeout') { sSlow.value = 0; sFail.value = 2; failMs = 10000; }
-    document.querySelectorAll('#fail-mode-btns .btn').forEach(b => {
-      const match = Number(b.dataset.fm) === failMs;
-      b.classList.toggle('active', match);
-      b.setAttribute('aria-pressed', match ? 'true' : 'false');
-    });
-    renderLabB();
-  });
-  renderLabB();
-
-  // ===== LAB C: 3 ORTHOGONAL DIMENSIONS =====
-  const labCData = {
-    fallback: {
-      lTitle: '只看 HTTP 状态码的看板', lTag: '0 告警（失明）', lTagCls: 'tag-green',
-      lVal: '100.0% HTTP 200', lColor: 'var(--green)',
-      lSegs: [{ cls: 'seg-ok', w: 100 }],
-      lDesc: '主模型已触发 429 限流，但代码捕获后自动走旧规则兜底并返回 HTTP 200，值班群风平浪静。',
-      rTitle: '如果你埋了 3 个正交维度，会立刻看到…', rTag: '降级率 90% 超预期!', rTagCls: 'tag-amber',
-      rVal: '降级 90% · 最终失败 5%', rColor: 'var(--amber)',
-      segs: [{ cls: 'seg-ok', w: 10 }, { cls: 'seg-fb', w: 85 }, { cls: 'seg-err', w: 5 }],
-      legend: [
-        ['var(--green)', '主路成功 10 (fallback=false)'],
-        ['var(--amber)', '降级成功 85 (fallback=true, ok)'],
-        ['var(--red)', '降级后仍失败 5 (fallback=true, error)']
-      ],
-      formula: '降级占比 = (85 + 5) / 100 = 90%（预期上限 2%）· 同时记下了「降级且最终失败」的 5 次请求',
-      cls: 'warn',
-      msg: '<strong>正交维度的威力：</strong>其中有 5 次请求「主模型 429 → 切备用 → 备用也超时 → 返回失败」。因为 <code>outcome</code>、<code>fallback</code>、<code>dep</code> 三个标签相互独立，你既知道最终失败了 5%，又知道 90% 流量都在依赖降级撑着。'
-    },
-    noisy: {
-      lTitle: '把业务拦截/取消混进失败率', lTag: '告警群轰炸', lTagCls: 'tag-red',
-      lVal: '28.0% 失败率', lColor: 'var(--red)',
-      lSegs: [{ cls: 'seg-ok', w: 72 }, { cls: 'seg-err', w: 28 }],
-      lDesc: '合规拦截（14%）和用户连续输入取消旧请求（12%）全混进 Error，每天刷屏狼来了。',
-      rTitle: '拆分 outcome 后的真实分布', rTag: '有效故障 2.7%', rTagCls: 'tag-blue',
-      rVal: '有效可用率 97.3%', rColor: 'var(--ink)',
-      segs: [{ cls: 'seg-ok', w: 72 }, { cls: 'seg-biz', w: 26 }, { cls: 'seg-err', w: 2 }],
-      legend: [
-        ['var(--green)', 'ok 72'],
-        ['var(--gray-bar)', 'biz_reject 14 + canceled 12'],
-        ['var(--red)', 'error 2']
-      ],
-      formula: '有效可用率 = ok / (总数 - biz_reject - canceled) = 72 / 74 = 97.3%（分母写清才自洽）',
-      cls: 'danger',
-      msg: '<strong>既不轰炸，也不放任：</strong><code>biz_reject</code> 与 <code>canceled</code> 不放进可用率分母、不半夜叫醒；但要单独画图并监控<strong>突增</strong>——因为 <code>canceled</code> 突增往往意味着你变慢了，用户等不及点关闭！'
-    },
-    clean: {
-      lTitle: 'L1 核心症状视角（干净可告警）', lTag: '精准可控', lTagCls: 'tag-green',
-      lVal: '98.8% 有效可用', lColor: 'var(--green)',
-      lSegs: [{ cls: 'seg-ok', w: 98.8 }, { cls: 'seg-err', w: 1.2 }],
-      lDesc: '高优告警只盯真故障与 SLO；降级占比与取消突增进工作时段告警，零无效打扰。',
-      rTitle: '全量 100 次请求的三维账本', rTag: '口径自洽', rTagCls: 'tag-green',
-      rVal: '降级 3.5% · 拦截 14%', rColor: 'var(--ink)',
-      segs: [{ cls: 'seg-ok', w: 82 }, { cls: 'seg-biz', w: 14 }, { cls: 'seg-fb', w: 3 }, { cls: 'seg-err', w: 1 }],
-      legend: [
-        ['var(--green)', 'ok(无降级) 82'],
-        ['var(--amber)', 'ok(触发降级) 3'],
-        ['var(--gray-bar)', 'biz_reject/canceled 14'],
-        ['var(--red)', 'error 1']
-      ],
-      formula: '若接受降级结果：有效可用率 = (82 + 3) / (100 - 14) = 85 / 86 = 98.8%；降级占比 = 3 / 86 = 3.5%',
-      cls: 'ok',
-      msg: '<strong>写清分母，任何人都能复算：</strong>是否把「降级成功」算入可用率，由业务的质量底线决定——只要把公式写在面板说明里，团队就不会再为口径扯皮。'
-    }
-  };
-
-  function renderLabC(key) {
-    const d = labCData[key];
-    document.getElementById('c-left-title').textContent = d.lTitle;
-    const lt = document.getElementById('c-left-tag');
-    lt.textContent = d.lTag; lt.className = 'tag ' + d.lTagCls;
-    const lv = document.getElementById('c-left-val');
-    lv.textContent = d.lVal; lv.style.color = d.lColor;
-    document.getElementById('c-left-bar').innerHTML = d.lSegs.map(s => `<div class="seg ${s.cls}" style="width:${s.w}%"></div>`).join('');
-    document.getElementById('c-left-desc').textContent = d.lDesc;
-
-    document.getElementById('c-right-title').textContent = d.rTitle;
-    const rt = document.getElementById('c-right-tag');
-    rt.textContent = d.rTag; rt.className = 'tag ' + d.rTagCls;
-    const rv = document.getElementById('c-right-val');
-    rv.textContent = d.rVal; rv.style.color = d.rColor;
-    document.getElementById('c-right-bar').innerHTML = d.segs.map(s => `<div class="seg ${s.cls}" style="width:${s.w}%"></div>`).join('');
-    document.getElementById('c-right-legend').innerHTML = d.legend.map(x => `<span class="leg-item"><i class="dot" style="background:${x[0]}"></i>${x[1]}</span>`).join('');
-    document.getElementById('c-formula').textContent = d.formula;
-
-    const msg = document.getElementById('labC-msg');
-    msg.className = 'callout ' + d.cls;
-    msg.innerHTML = d.msg;
-  }
-
-  document.getElementById('labC-btns').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-sc]');
-    if (!btn) return;
-    document.querySelectorAll('#labC-btns .btn').forEach(b => {
-      b.classList.remove('active'); b.setAttribute('aria-pressed', 'false');
-    });
-    btn.classList.add('active'); btn.setAttribute('aria-pressed', 'true');
-    renderLabC(btn.dataset.sc);
-  });
-  renderLabC('fallback');
-
-  // ===== LAB D: LITTLE'S LAW & REAL QUEUE ACCUMULATION =====
-  const dQps = document.getElementById('d-qps');
-  const dRt = document.getElementById('d-rt');
-  const dDur = document.getElementById('d-dur');
-  const CAP_SLOTS = 100;
-
-  function renderLabD() {
-    const qps = Number(dQps.value);
-    const rt = Number(dRt.value);
-    const dur = Number(dDur.value);
-
-    document.getElementById('d-qps-v').textContent = qps + ' /s';
-    document.getElementById('d-rt-v').textContent = rt.toFixed(1) + ' s';
-    document.getElementById('d-dur-v').textContent = dur + ' s';
-    document.getElementById('d-dur-lbl').textContent = dur;
-
-    const need = qps * rt;                  // Little's Law: L = λ * W
-    const maxThroughput = CAP_SLOTS / rt;   // Max req/s sustainable by 100 slots
-    const actualConc = Math.min(CAP_SLOTS, Math.round(need));
-    const netRate = Math.max(0, qps - maxThroughput);
-    const backlog = Math.round(netRate * dur);
-    const tailWait = netRate > 0 ? backlog / maxThroughput : 0;
-
-    // CPU stays modest because service is network-wait bound (illustrative)
-    const cpu = Math.min(26, Math.round(6 + (actualConc / CAP_SLOTS) * 14));
-
-    document.getElementById('eq-qps').textContent = qps + ' /s';
-    document.getElementById('eq-rt').textContent = rt.toFixed(1) + ' s';
-    const needEl = document.getElementById('eq-need');
-    needEl.textContent = Math.round(need);
-    needEl.style.color = need > CAP_SLOTS ? 'var(--red)' : need >= 80 ? 'var(--amber)' : 'var(--green)';
-    document.getElementById('eq-cap').textContent = maxThroughput.toFixed(1) + ' /s';
-
-    document.getElementById('d-cpu-v').textContent = cpu + '%';
-    document.getElementById('d-cpu-f').style.width = cpu + '%';
-
-    const concPct = Math.round((actualConc / CAP_SLOTS) * 100);
-    document.getElementById('d-conc-v').textContent = `${actualConc} / ${CAP_SLOTS} (${concPct}%)`;
-    const concF = document.getElementById('d-conc-f');
-    concF.style.width = concPct + '%';
-    concF.style.background = need > CAP_SLOTS ? 'var(--red)' : concPct >= 80 ? 'var(--amber)' : 'var(--blue)';
-
-    document.getElementById('d-queue-v').textContent = netRate > 0
-      ? `+${netRate.toFixed(1)} /s · 积压 ${backlog} 个（队尾约等 ${tailWait.toFixed(1)}s）`
-      : '0 /s · 无持续积压';
-    const qF = document.getElementById('d-queue-f');
-    qF.style.width = netRate > 0 ? Math.min(100, (backlog / 600) * 100) + '%' : '0%';
-    qF.style.background = backlog > 200 ? 'var(--red)' : 'var(--amber)';
-
-    const msg = document.getElementById('labD-msg');
-    if (need > CAP_SLOTS) {
-      msg.className = 'callout danger';
-      msg.innerHTML = `<strong>超载雪崩（无稳态！）：</strong>并发槽位死死顶满 <b>100 / 100</b>，最大吞吐掉到 <b>${maxThroughput.toFixed(1)} /s</b>，但每秒还在涌入 <b>${qps} /s</b> → 每秒净增积压 <b>+${netRate.toFixed(1)} 个</b>。持续 ${dur} 秒后积压 <b>${backlog} 个</b>，新请求仅排队就要等约 <b>${tailWait.toFixed(1)}s</b>（若客户端 15s 超时，此时已大面积超时失败），而服务器 CPU 看起来只有 <b>${cpu}%</b>！`;
-    } else if (need >= 80) {
-      msg.className = 'callout warn';
-      msg.innerHTML = `<strong>逼近上限（${concPct}% 占用）：</strong>目前还能消化，但如果下游模型耗时再抖动 30%，所需并发就会瞬间突破 100 进入持续积压区。建议结合扩容耗时提前评估余量。`;
-    } else {
-      msg.className = 'callout ok';
-      msg.innerHTML = `<strong>运行充裕（${concPct}% 占用）：</strong>当前最大可承接 <b>${maxThroughput.toFixed(1)} req/s</b>（当前 ${qps} req/s）。试试把「下游模型耗时」从 ${rt.toFixed(1)}s 拖到 6.0s，体会「流量一滴没涨却瞬间雪崩」！`;
-    }
-  }
-
-  [dQps, dRt, dDur].forEach(el => el.addEventListener('input', () => {
-    document.querySelectorAll('#labD-presets .btn').forEach(b => b.classList.remove('active'));
-    renderLabD();
-  }));
-  document.getElementById('labD-presets').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-qps]');
-    if (!btn) return;
-    document.querySelectorAll('#labD-presets .btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    dQps.value = btn.dataset.qps;
-    dRt.value = btn.dataset.rt;
-    dDur.value = btn.dataset.dur;
-    renderLabD();
-  });
-  renderLabD();
-
-  // ===== LAB E: BLIND TRACE DRILL-DOWN (FIXED 1200ms SCALE) =====
-  const labECases = {
-    a: {
-      caller: [0, 560], ingress: [20, 520], handler: [315, 220], redis: [325, 35], model: [365, 155],
-      correct: 'queue',
-      choices: [
-        ['net', '直接找调用方，说多出的 340ms 是外部网络问题'],
-        ['queue', '查自己服务的入口排队（Worker/线程池满、负载均衡到 Pod 延迟）'],
-        ['model', '找下游模型供应商，因为模型最慢']
-      ],
-      explanations: {
-        net: '<strong>差点误判！</strong>注意看第 2 行：请求在 20ms 就已经到了你的 <strong>入口网关（Ingress）</strong>，真正卡掉 300ms 是在「进入网关」到「进入你业务处理函数」之间——这很可能是你自己的 Web 进程/线程池满了在入口排队！先对齐计时起点，再找对应的人。',
-        queue: '<strong>判断精准！</strong>网关收到请求到进入处理函数之间凭空多了 295ms，而处理函数内部（Redis 35ms + 模型 155ms）完全正常。Python/Go 服务进程打满时，处理函数内部的计时器根本看不见入口排队，所以必须对照网关耗时一起看。',
-        model: '<strong>方向偏了：</strong>下游模型这次只用了 155ms，处理函数总计 220ms，大头（近 300ms）卡在请求进入你业务代码之前的入口排队阶段。'
-      }
-    },
-    b: {
-      caller: [0, 1180], ingress: [20, 1140], handler: [35, 1110], redis: [45, 35], model: [85, 1045],
-      correct: 'model',
-      choices: [
-        ['redis', '查 Redis 特征读取'],
-        ['model', '查下游模型调用链路（含供应商状态、本地 SDK 重试与连接池等待）'],
-        ['net', '查调用方到网关的网络']
-      ],
-      explanations: {
-        redis: '<strong>不对：</strong>Redis 这次只耗时 35ms，大头在「下游模型 API」那一行（1,045ms）。',
-        model: '<strong>定位准确且严谨！</strong>下游模型调用耗时暴涨到 1,045ms，占了绝大部分。注意不要立刻武断“一定是供应商挂了”——排查顺序是先看供应商侧延迟/状态码，同时检查本地 HTTP 连接池等待、DNS 解析或 SDK 静默重试。',
-        net: '<strong>不对：</strong>调用方与入口网关只差 40ms，瓶颈明确发生在服务内部调下游模型的这段跨度。'
-      }
-    },
-    c: {
-      caller: [0, 740], ingress: [20, 700], handler: [35, 670], redis: [45, 480], model: [530, 155],
-      correct: 'redis',
-      choices: [
-        ['redis', '查 Redis 特征读取（大 Key、慢查询、连接池排队）'],
-        ['model', '查下游模型是否超时'],
-        ['queue', '查服务入口网关排队']
-      ],
-      explanations: {
-        redis: '<strong>一针见血！</strong>模型依然是健康的 155ms，入口也没有排队，异常完全集中在依赖 A（Redis 480ms）。立刻下钻 L3 Redis 面板看连接池等待、慢日志和热点 Key。',
-        model: '<strong>不对：</strong>模型耗时依然是正常的 155ms，只是它被前面的 Redis 480ms 推迟了开始时间。',
-        queue: '<strong>不对：</strong>入口网关 700ms、处理函数 670ms，几乎没有入口排队，大头在函数内部读 Redis。'
-      }
-    }
-  };
-
-  function renderLabE(key) {
-    const c = labECases[key];
-    const MAX = 1200;
-    const set = (id, pair, warnThreshold) => {
-      const el = document.getElementById(id);
-      el.style.left = (pair[0] / MAX) * 100 + '%';
-      el.style.width = Math.max(1.5, (pair[1] / MAX) * 100) + '%';
-      document.getElementById(id + '-v').textContent = pair[1] + 'ms';
-      if (warnThreshold && pair[1] >= warnThreshold) {
-        el.style.background = 'var(--red)';
-      }
-    };
-    document.getElementById('e-caller').style.background = 'var(--gray-bar)';
-    document.getElementById('e-ingress').style.background = 'var(--purple)';
-    document.getElementById('e-handler').style.background = 'var(--blue)';
-    document.getElementById('e-redis').style.background = 'var(--green)';
-    document.getElementById('e-model').style.background = 'var(--amber)';
-
-    set('e-caller', c.caller);
-    set('e-ingress', c.ingress);
-    set('e-handler', c.handler);
-    set('e-redis', c.redis, 200);
-    set('e-model', c.model, 500);
-
-    const choicesBox = document.getElementById('labE-choices');
-    choicesBox.innerHTML = c.choices.map(ch => `<button class="btn" type="button" data-pick="${ch[0]}">${ch[1]}</button>`).join('');
-    const msg = document.getElementById('labE-msg');
-    msg.style.display = 'none';
-
-    choicesBox.onclick = (e) => {
-      const btn = e.target.closest('button[data-pick]');
-      if (!btn) return;
-      choicesBox.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const pick = btn.dataset.pick;
-      msg.style.display = 'block';
-      msg.className = 'callout ' + (pick === c.correct ? 'ok' : 'warn');
-      msg.innerHTML = c.explanations[pick];
-    };
-  }
-
-  document.getElementById('labE-cases').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-c]');
-    if (!btn) return;
-    document.querySelectorAll('#labE-cases .btn').forEach(b => {
-      b.classList.remove('active'); b.setAttribute('aria-pressed', 'false');
-    });
-    btn.classList.add('active'); btn.setAttribute('aria-pressed', 'true');
-    renderLabE(btn.dataset.c);
-  });
-  renderLabE('a');
-
-  // ===== CHAPTER 7: 3 SERVICE TEMPLATES (EACH CHART = SINGLE UNIT + DEPLOY LINE) =====
-  const blueprints = {
-    sync: {
-      title: '同步 API 服务（请求 → 立刻等待结果返回）',
-      ex: '常见例子：推荐接口、实时 OCR / 图像识别、向量检索与特征服务',
-      charts: [
-        {
-          name: '按路由拆分 QPS (req/s)', tag: '忙不忙', tCls: 'tag-blue',
-          svg: `<path d="M8 66 Q65 62 105 36 T190 32 T260 44 T312 28" fill="none" stroke="var(--blue)" stroke-width="2.4"/>
-                <line x1="196" y1="8" x2="196" y2="74" stroke="var(--purple)" stroke-width="1.3" stroke-dasharray="3 2"/>
-                <text x="202" y="18" font-size="10.5" fill="var(--purple)" font-family="var(--mono)">v2.4 发版</text>`
-        },
-        {
-          name: '纯成功 P95 vs 下游依赖 P95 (ms)', tag: 'SLO 300ms', tCls: 'tag-amber',
-          svg: `<line x1="8" y1="20" x2="312" y2="20" stroke="var(--red)" stroke-width="1.3" stroke-dasharray="4 3"/>
-                <text x="310" y="15" text-anchor="end" font-size="10" fill="var(--red)" font-family="var(--mono)">SLO 300ms</text>
-                <path d="M8 40 L80 38 L155 36 L220 42 L312 34" fill="none" stroke="var(--blue)" stroke-width="2.4"/>
-                <path d="M8 58 L80 56 L155 54 L220 60 L312 52" fill="none" stroke="var(--amber)" stroke-width="2" stroke-dasharray="3 2"/>
-                <text x="10" y="83" font-size="10" fill="var(--muted)">同单位(ms) · 注意两条 P95 仅作趋势参考，不可相减</text>`
-        },
-        {
-          name: '真故障率 & 降级占比 (%)', tag: '错没错', tCls: 'tag-red',
-          svg: `<path d="M8 62 L130 62 L166 44 L205 62 L312 62" fill="none" stroke="var(--amber)" stroke-width="2.2"/>
-                <path d="M8 70 L312 70" fill="none" stroke="var(--red)" stroke-width="2.2"/>
-                <text x="10" y="20" font-size="10" fill="var(--amber)">黄线: 降级占比(%)</text>
-                <text x="10" y="34" font-size="10" fill="var(--red)">红线: 有效故障率(%)</text>`
-        },
-        {
-          name: '在途并发数 (个) vs 容量上限', tag: '饱和度', tCls: 'tag-green',
-          svg: `<line x1="8" y1="18" x2="312" y2="18" stroke="var(--red)" stroke-width="1.3" stroke-dasharray="4 3"/>
-                <text x="310" y="13" text-anchor="end" font-size="10" fill="var(--red)" font-family="var(--mono)">上限 100</text>
-                <path d="M8 60 Q95 48 165 36 T312 42 L312 74 L8 74 Z" fill="var(--blue-soft)"/>
-                <path d="M8 60 Q95 48 165 36 T312 42" fill="none" stroke="var(--green)" stroke-width="2.4"/>`
-        }
-      ],
-      rows: [
-        ['忙不忙', '按路由模板拆分的 QPS（<code>service_requests_total</code>）', '同屏放 <code>up</code> 探针；拉长 7 天看日内规律'],
-        ['慢不慢', '纯成功 P95/P99 + 失败延迟 + SLO 达标率 + 下游依赖 P95', '同时展示有效成功率；自定义分桶对齐 SLO 阈值'],
-        ['错没错', '有效故障率 + 下游错误率 + 降级占比 + <code>canceled/biz_reject</code> 趋势', '历史接口全返 200 时，务必把业务码打到 <code>outcome</code>'],
-        ['快撑爆没', '在途并发数（带上限线）+ 连接池等待时间 + 容器 CPU 限流/内存', '并发图没标上限线，就回答不了「还能接多少流量」']
-      ],
-      extra: '<strong>同步 API 常见盲区：</strong>不要只看应用函数内部耗时，务必配合入口网关/Ingress 耗时排查入口排队；也不要把两条独立 P95 直接相减。'
-    },
-
-    stream: {
-      title: '流式 Agent / SSE 服务（长连接逐字输出）',
-      ex: '常见例子：AI 对话助手、流式文档生成、多步工具调用 Agent',
-      charts: [
-        {
-          name: '活跃长连接会话数 (个)', tag: '忙不忙', tCls: 'tag-blue',
-          svg: `<path d="M8 62 Q80 42 155 34 T255 26 T312 32" fill="none" stroke="var(--blue)" stroke-width="2.4"/>
-                <line x1="175" y1="8" x2="175" y2="74" stroke="var(--purple)" stroke-width="1.3" stroke-dasharray="3 2"/>
-                <text x="181" y="18" font-size="10.5" fill="var(--purple)" font-family="var(--mono)">切新模型</text>`
-        },
-        {
-          name: '首字延迟 TTFT P95 (s)', tag: '体感核心', tCls: 'tag-amber',
-          svg: `<line x1="8" y1="22" x2="312" y2="22" stroke="var(--red)" stroke-width="1.3" stroke-dasharray="4 3"/>
-                <text x="310" y="16" text-anchor="end" font-size="10" fill="var(--red)" font-family="var(--mono)">TTFT 目标 2.0s</text>
-                <path d="M8 50 L85 44 L165 38 L225 28 L312 40" fill="none" stroke="var(--amber)" stroke-width="2.4"/>
-                <text x="10" y="83" font-size="10" fill="var(--muted)">从发起请求到首个用户可见字（排除心跳/空包）</text>`
-        },
-        {
-          name: '供应商 429 / 断流 / 切备用占比 (%)', tag: '错没错', tCls: 'tag-red',
-          svg: `<path d="M8 66 L130 66 L155 34 L182 66 L312 66" fill="none" stroke="var(--red)" stroke-width="2.2"/>
-                <path d="M8 60 L130 60 L155 26 L195 60 L312 60" fill="none" stroke="var(--amber)" stroke-width="2" stroke-dasharray="3 2"/>
-                <text x="10" y="20" font-size="10" fill="var(--red)">红: 429/异常断流 · 黄: 切备用模型占比</text>`
-        },
-        {
-          name: '模型 RPM / TPM 配额使用率 (%)', tag: '饱和度', tCls: 'tag-green',
-          svg: `<line x1="8" y1="18" x2="312" y2="18" stroke="var(--red)" stroke-width="1.3" stroke-dasharray="4 3"/>
-                <text x="310" y="13" text-anchor="end" font-size="10" fill="var(--red)" font-family="var(--mono)">配额 100%</text>
-                <path d="M8 62 Q100 50 190 30 T312 24 L312 74 L8 74 Z" fill="var(--amber-soft)"/>
-                <path d="M8 62 Q100 50 190 30 T312 24" fill="none" stroke="var(--amber)" stroke-width="2.4"/>`
-        }
-      ],
-      rows: [
-        ['忙不忙', '活跃并发长连接数 + <b>服务总输出吞吐 (Aggregate Token/s)</b>', '长连接不能只看 QPS；总吞吐属于流量，单路吐字速度属于延迟，请拆开'],
-        ['慢不慢', '<b>首字延迟 TTFT (P95)</b> + <b>单会话吐字速度 (Token/s 或字间延迟)</b>', 'TTFT 要排除心跳与空事件；警惕 Nginx 缓冲 SSE 导致服务端很快、客户端白屏'],
-        ['错没错', '建连失败 + 异常断流 + 模型 429/5xx + 降级切备用占比', '把「用户主动点停止生成」和「后端/模型异常断流」拆开'],
-        ['快撑爆没', '模型 RPM/TPM 配额占用 + 长连接上限 + <b>每会话 LLM 步数/Token</b>', '多步 Agent 必须盯步数与单次 Token 消耗，防工具调用死循环烧穿配额']
-      ],
-      extra: '<strong>流式服务最常踩的坑：</strong>套用同步接口的「平均总耗时」——回答字数长短不一，平均总耗时根本看不出用户白屏等首字卡了 6 秒。'
-    },
-
-    async: {
-      title: '异步任务队列（先入队，后台 Worker 消费交付）',
-      ex: '常见例子：文档解析管线、批量内容审核、离线生成与批处理任务',
-      charts: [
-        {
-          name: '入队速率 vs 完成速率 (个/分)', tag: '忙不忙', tCls: 'tag-blue',
-          svg: `<path d="M8 52 L95 34 L172 26 L238 42 L312 46" fill="none" stroke="var(--blue)" stroke-width="2.4"/>
-                <path d="M8 54 L95 46 L172 42 L238 44 L312 48" fill="none" stroke="var(--green)" stroke-width="2.2"/>
-                <line x1="120" y1="8" x2="120" y2="74" stroke="var(--purple)" stroke-width="1.3" stroke-dasharray="3 2"/>
-                <text x="126" y="18" font-size="10" fill="var(--purple)" font-family="var(--mono)">v1.9 发版</text>
-                <text x="10" y="83" font-size="10" fill="var(--muted)">蓝(入队) 持续高于 绿(完成) = 队列正在拉长</text>`
-        },
-        {
-          name: '排队时长 P95 vs 执行时长 P95 (s)', tag: '慢不慢', tCls: 'tag-amber',
-          svg: `<path d="M8 46 L110 44 L210 47 L312 45" fill="none" stroke="var(--blue)" stroke-width="2.4"/>
-                <path d="M8 66 L125 64 L190 22 L255 40 L312 58" fill="none" stroke="var(--amber)" stroke-width="2.4"/>
-                <text x="10" y="18" font-size="10" fill="var(--amber)">黄(排队)飙高 · 蓝(执行)平稳 = Worker 不够</text>`
-        },
-        {
-          name: '最老等待任务年龄 (s)', tag: '防假死核心', tCls: 'tag-red',
-          svg: `<line x1="8" y1="22" x2="312" y2="22" stroke="var(--red)" stroke-width="1.3" stroke-dasharray="4 3"/>
-                <text x="310" y="16" text-anchor="end" font-size="10" fill="var(--red)" font-family="var(--mono)">超时警戒 300s</text>
-                <path d="M8 68 L130 66 L195 26 L250 44 L312 64" fill="none" stroke="var(--red)" stroke-width="2.4"/>`
-        },
-        {
-          name: '当前等待积压任务数 (个)', tag: '饱和度', tCls: 'tag-green',
-          svg: `<line x1="8" y1="20" x2="312" y2="20" stroke="var(--red)" stroke-width="1.3" stroke-dasharray="4 3"/>
-                <text x="310" y="15" text-anchor="end" font-size="10" fill="var(--red)" font-family="var(--mono)">积压红线</text>
-                <path d="M8 66 L115 64 L185 26 L250 46 L312 62 L312 74 L8 74 Z" fill="var(--amber-soft)"/>
-                <path d="M8 66 L115 64 L185 26 L250 46 L312 62" fill="none" stroke="var(--amber)" stroke-width="2.4"/>`
-        }
-      ],
-      rows: [
-        ['忙不忙', '<b>入队速率</b> vs <b>完成速率</b>（同单位叠加）', '入队长期大于完成 = 必堵车；Worker 活数另画小图'],
-        ['慢不慢', '<b>排队等待 P95</b> + <b>单任务执行 P95</b> + 端到端交付 P95', '必须拆开排队和执行；永远没完成的任务不会出现在已完成 P95 里'],
-        ['错没错', '真任务失败率 / 死信数 + 重试次数 + 降级占比 + 超期未完成占比', '合规业务拦截单记趋势不进故障告警，但要盯突增'],
-        ['快撑爆没', '等待积压数 (<code>queue_depth</code>) + <b>最老等待任务年龄</b> + 运行中 Worker/上限', '最老任务年龄能一眼抓住「任务卡死没人消费」']
-      ],
-      extra: '<strong>经典灵魂拷问：所有 Worker 都挂了，过去 5 分钟零完成，此时「执行耗时 P95」显示多少？</strong>答案是<strong>没有新样本</strong>（面板可能停在最后一个正常值）！所以异步服务绝不能只看已完成耗时，必须盯死「最老等待任务年龄」和「入队 vs 完成差值」。'
-    }
-  };
-
-  function renderBlueprint(key) {
-    const bp = blueprints[key];
-    document.getElementById('bp-title').textContent = bp.title;
-    document.getElementById('bp-ex').textContent = bp.ex;
-    document.getElementById('bp-dash').innerHTML = bp.charts.map(c => `
-      <div class="mini-chart">
-        <div class="mc-head"><span>${c.name}</span><span class="tag ${c.tCls}">${c.tag}</span></div>
-        <svg class="mc-svg" viewBox="0 0 320 88">
-          <line x1="8" y1="74" x2="312" y2="74" stroke="var(--line-strong)" stroke-width="1"/>
-          ${c.svg}
-        </svg>
-      </div>
-    `).join('');
-    document.getElementById('bp-tbody').innerHTML = bp.rows.map(r => `
-      <tr>
-        <td data-label="维度"><strong>${r[0]}</strong></td>
-        <td data-label="核心指标">${r[1]}</td>
-        <td data-label="口径与细节" style="color:var(--muted)">${r[2]}</td>
-      </tr>
-    `).join('');
-    document.getElementById('bp-extra').innerHTML = bp.extra;
-  }
-
-  document.getElementById('bp-tabs').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-bp]');
-    if (!btn) return;
-    document.querySelectorAll('#bp-tabs .tab-btn').forEach(b => b.setAttribute('aria-selected', 'false'));
-    btn.setAttribute('aria-selected', 'true');
-    renderBlueprint(btn.dataset.bp);
-  });
-  renderBlueprint('sync');
-
-  // ===== CHAPTER 8: SPOT THE BUG GAME =====
-  const gameCards = [
-    {
-      id: 'avg', bug: true, title: '接口平均耗时', val: '185 ms', sub: '最近 1 小时全量请求均值',
-      detail: '<strong>隐患 #1 · 只有平均耗时，没有分位数与 SLO：</strong>平均 185ms 可能掩盖了长尾卡顿，也可能被 15ms 快速失败拉低。应改为「纯成功 P95/P99 + 有效成功率 + SLO 目标线」。'
-    },
-    {
-      id: 'queue', bug: true, title: 'Queue P95', val: '2.40 s', sub: 'AI 自动生成的面板标题',
-      detail: '<strong>隐患 #2 · 口径完全含糊（经典灵魂拷问）：</strong>只写 <code>Queue P95 = 2.40s</code>，你根本判断不出它测的是「排队等待时间」「任务执行时间」还是「端到端总时间」！必须改成明确名称如 <code>任务排队等待时长 P95（入队→Worker接单）</code>。'
-    },
-    {
-      id: 'http200', bug: true, title: 'HTTP 200 可用率', val: '100.0%', sub: '含 or vector(0) 兜底',
-      detail: '<strong>隐患 #3 · 双重假绿灯：</strong>一是用 <code>or vector(0)</code> 会把采集断联伪装成 0 错误；二是只看 HTTP 200 看不出代码里是不是全走了降级兜底、或者 body 里藏了业务报错。'
-    },
-    {
-      id: 'conc', bug: true, title: '在途并发请求', val: '42', sub: '当前实时值',
-      detail: '<strong>隐患 #4 · 没有容量上限参照：</strong>光知道现在有 42 个在途请求，不知道上限是 50（快爆了）还是 500（很闲），完全无法支撑扩容或接入决策。必须加上容量上限红线。'
-    },
-    {
-      id: 'acc', bug: true, title: '模型识别准确率', val: '89.4%', sub: '昨日离线抽检结果',
-      detail: '<strong>隐患 #5 · 算法效果指标混在稳定性首页：</strong>抽检准确率属于效果分析看板，放进服务排障第一屏会稀释注意力、挤占真正救命指标的位置。应拆成独立看板。'
-    },
-    {
-      id: 'good', bug: false, title: '7 天有效可用率 (含发版线)', val: '99.6%', sub: '分母剔除 biz_reject · up=1',
-      detail: '<strong>这张是合格卡片！</strong>它同时标明了计算分母口径、确认采集在线（<code>up=1</code>）、拉长到 7 天可看周期趋势，还带了发版标记线。再去找找其余 5 处隐患吧！'
-    }
-  ];
-
-  const foundBugs = new Set();
-  const gameGrid = document.getElementById('game-grid');
-  const gameFb = document.getElementById('game-feedback');
-  const gameScore = document.getElementById('game-score');
-
-  gameGrid.innerHTML = gameCards.map(c => `
-    <button class="bug-card" type="button" data-gid="${c.id}">
-      <div class="bug-title"><span>${c.title}</span><span class="g-mark">?</span></div>
-      <div class="bug-val num">${c.val}</div>
-      <div class="bug-sub">${c.sub}</div>
-    </button>
-  `).join('');
-
-  gameGrid.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-gid]');
-    if (!btn) return;
-    const item = gameCards.find(x => x.id === btn.dataset.gid);
-    if (!item) return;
-
-    if (item.bug) {
-      foundBugs.add(item.id);
-      btn.classList.add('found-bug');
-      btn.querySelector('.g-mark').textContent = '✕ 隐患';
-      btn.querySelector('.g-mark').style.color = 'var(--red)';
-      gameFb.className = 'callout danger';
-    } else {
-      btn.classList.add('found-ok');
-      btn.querySelector('.g-mark').textContent = '✓ 合格';
-      btn.querySelector('.g-mark').style.color = 'var(--green)';
-      gameFb.className = 'callout ok';
-    }
-    gameFb.innerHTML = item.detail;
-    gameScore.textContent = `已找出 ${foundBugs.size} / 5 处隐患` + (foundBugs.size === 5 ? ' · 全部找齐！' : '');
-    if (foundBugs.size === 5) gameScore.className = 'tag tag-green num';
-  });
-
-  // ===== CHAPTER 9: PERSISTENT CHECKLIST & COPY PROMPT =====
-  const chkList = document.getElementById('chk-list');
-  const STORAGE_KEY = 'mon-guide-checklist-v2';
-
-  function loadChecklist() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      chkList.querySelectorAll('input[data-k]').forEach(box => {
-        if (saved[box.dataset.k]) box.checked = true;
-      });
-    } catch (e) {}
-    updateChecklist();
-  }
-
-  function updateChecklist() {
-    const boxes = chkList.querySelectorAll('input[data-k]');
-    let done = 0;
-    const state = {};
-    boxes.forEach(box => {
-      state[box.dataset.k] = box.checked;
-      box.closest('.check-item').classList.toggle('checked', box.checked);
-      if (box.checked) done++;
-    });
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-    document.getElementById('chk-score').textContent = `${done} / ${boxes.length} 项完成` + (done === boxes.length ? ' · 基础监控检查完成（别忘了实测告警链路）' : '');
-    document.getElementById('chk-bar').style.width = `${(done / boxes.length) * 100}%`;
-  }
-  chkList.addEventListener('change', updateChecklist);
-  loadChecklist();
-
-  const copyBtn = document.getElementById('copy-prompt-btn');
-  copyBtn.addEventListener('click', () => {
-    const text = document.getElementById('prompt-text').textContent;
-    const done = () => {
-      copyBtn.textContent = '已复制 ✓';
-      setTimeout(() => { copyBtn.textContent = '复制提示词'; }, 1800);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
-    } else {
-      fallbackCopy(text, done);
-    }
-  });
-  function fallbackCopy(text, cb) {
-    const ta = document.createElement('textarea');
-    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); cb(); } catch (e) {}
-    document.body.removeChild(ta);
-  }
-})();
+'use strict';
+const $=id=>document.getElementById(id);
+const all=(sel,base=document)=>Array.from(base.querySelectorAll(sel));
+const put=(id,v)=>$(id).textContent=v;
+const mode=$('colorMode');
+mode.value=document.documentElement.dataset.theme||'auto';
+function theme(){
+ if(mode.value==='auto')delete document.documentElement.dataset.theme;
+ else document.documentElement.dataset.theme=mode.value;
+ put('themeName',mode.selectedOptions[0].textContent);
+}
+theme();
+mode.onchange=()=>{theme();try{localStorage.setItem('monitor-color',mode.value)}catch{}};
+const menu=$('drawer'),menuBtn=$('menuBtn');
+menu.innerHTML=$('toc').innerHTML;
+function toggleMenu(open){
+ menu.hidden=!open;
+ menuBtn.setAttribute('aria-expanded',String(open));
+}
+menuBtn.onclick=()=>toggleMenu(menu.hidden);
+document.addEventListener('click',e=>{if(!menuBtn.contains(e.target))toggleMenu(false)});
+document.addEventListener('keydown',e=>{if(!menu.hidden&&e.key==='Escape'){toggleMenu(false);menuBtn.focus()}});
+document.addEventListener('focusin',e=>{if(!menu.contains(e.target)&&!menuBtn.contains(e.target))toggleMenu(false)});
+const chapters=all('article section'), links=all('.toc a');
+function progress(){
+ const max=document.documentElement.scrollHeight-innerHeight;
+ $('progress').style.transform='scaleX('+Math.min(1,Math.max(0,scrollY/Math.max(1,max)))+')';
+ const current=scrollY>=max-2?chapters.at(-1):chapters.filter(el=>el.getBoundingClientRect().top<innerHeight*.34).at(-1)||chapters[0];
+ links.forEach(a=>{if(a.hash==='#'+current.id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+}
+addEventListener('scroll',progress,{passive:true});
+addEventListener('resize',progress);
+function group(id,action,initial=0){
+ const buttons=all('button',$(id));
+ const choose=i=>{
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+  if(i>=0)action(i,buttons[i]);
+ };
+ buttons.forEach((b,i)=>b.onclick=()=>choose(i));
+ choose(initial);
+ return choose;
+}
+function draw(id,values,min,max,ticks,labels,flag,flagText,alt,selected){
+ const box=$(id),w=Math.max(220,Math.round(box.getBoundingClientRect().width)),h=w<400?185:207;
+ const left=32,right=w-10,top=32,bottom=h-28;
+ const x=i=>left+(right-left)*i/(values.length-1);
+ const y=v=>bottom-(bottom-top)*(v-min)/(max-min);
+ const pts=values.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ');
+ const f=x(flag),p=selected===undefined?values.length-1:selected;
+ const area='fill-'+id;
+ let svg='<svg viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><defs><linearGradient id="'+area+'" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".21"/><stop offset="1" stop-color="currentColor" stop-opacity=".015"/></linearGradient></defs>';
+ ticks.forEach(n=>svg+='<line class="axis" x1="'+left+'" x2="'+right+'" y1="'+y(n)+'" y2="'+y(n)+'"/><text x="'+(left-7)+'" text-anchor="end" y="'+(y(n)+4)+'">'+n+'</text>');
+ labels.forEach(([i,l],j)=>svg+='<text x="'+x(i)+'" y="'+(h-5)+'" text-anchor="'+(j===0?'start':j===labels.length-1?'end':'middle')+'">'+l+'</text>');
+ svg+='<polygon points="'+left+','+bottom+' '+pts+' '+right+','+bottom+'" fill="url(#'+area+')"/><line class="guide" x1="'+f+'" x2="'+f+'" y1="22" y2="'+bottom+'"/><text class="flag" x="'+f+'" y="14" text-anchor="'+(f>w*.78?'end':'middle')+'">'+flagText+'</text><polyline class="curve" points="'+pts+'"/>';
+ if(id==='incident'&&$('compare').checked){
+  const oldPts=reference[metric].map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ');
+  svg+='<polyline points="'+oldPts+'" fill="none" stroke="var(--muted)" stroke-width="1.7" stroke-dasharray="5 5"/>';
+ }
+ if(p<values.length-1)svg+='<line x1="'+x(p)+'" x2="'+x(p)+'" y1="'+top+'" y2="'+bottom+'" stroke="currentColor" opacity=".45"/>';
+ svg+='<circle cx="'+x(p)+'" cy="'+y(values[p])+'" r="9" fill="currentColor" opacity=".14"/><circle class="focuspoint" cx="'+x(p)+'" cy="'+y(values[p])+'" r="5"/></svg>';
+ box.innerHTML=svg;
+ box.setAttribute('aria-label',alt);
+ if(selected===undefined)box.setAttribute('role','img');
+ else box.pick=e=>Math.max(0,Math.min(values.length-1,Math.round((e.clientX-box.getBoundingClientRect().left-left)/(right-left)*(values.length-1))));
+}
+
+const incident=$('incident');
+let metric=0,point=60,wide=false;
+const jump=[0,3,1,-4,2,-1,4,1,-2,1,6,-3,2,0,-2,4,0,2,-4,1,3,1,-1,5,-2,2,1,-3,4,0];
+const failure=[5,11,19,24,27,29,31,30,28,32,29,30,33,30,31,29,28,30,31,28,32,29,30,28,31,30,29,32,30,31,30];
+const data=[
+ jump.map(v=>250+v).concat(failure.map((v,i)=>Math.round((250+(i===30?0:jump[i]))*(1-v/100)+v/10))),
+ Array(30).fill(0).concat(failure),
+ Array(61).fill(400)
+];
+const clock=i=>i<30?'13:'+String(30+i):'14:'+String(i-30).padStart(2,'0');
+incident.setAttribute('role','slider');
+incident.tabIndex=0;
+incident.setAttribute('aria-valuemin','0');
+incident.setAttribute('aria-valuemax','60');
+const reference=[
+ Array.from({length:61},(_,i)=>i===60?250:250+Math.round(4*Math.sin(i*1.8))),
+ Array(61).fill(0),Array(61).fill(400)
+];
+$('compare').onchange=showIncident;
+function showIncident(){
+ const v=data[metric][point],ref=[250,0,400][metric],unit=metric===1?'%':'ms';
+ const diff=v-ref;
+ put('headline',v);put('unit',unit);
+ put('delta',diff===0?'持平':(diff>0?'↑ ':'↓ ')+(metric===1?diff+' 个百分点':Math.abs(diff/ref*100).toFixed(1)+'%'));
+ const bad=metric===1;
+ incident.classList.toggle('danger',bad);
+ $('delta').classList.toggle('danger',bad);
+ $('delta').style.background=bad?'var(--alert)':'var(--pale)';
+ const compare=$('compare').checked;
+ put('reading',clock(point)+(compare?' · 同期旧版 '+reference[metric][point]:' · 发版前基准 '+ref)+' '+unit);
+ if(compare){
+  const gap=v-reference[metric][point];
+  put('delta',gap===0?'同期持平':(gap>0?'↑ ':'↓ ')+Math.abs(gap)+(metric===1?' 个百分点':' ms'));
+ }
+ incident.setAttribute('aria-valuenow',point);
+ incident.setAttribute('aria-valuetext',clock(point)+'，'+v+' '+unit);
+ const ticks=[[150,180,210,240,270],[0,10,20,30,40],[300,350,400,450,500]][metric];
+ const labels=(incident.clientWidth<375?[0,30,60]:[0,15,30,45,60]).map(i=>[i,clock(i)]);
+ draw('incident',data[metric],ticks[0],ticks.at(-1),ticks,labels,30,'14:00 发版',['平均耗时','失败率','成功请求 P95'][metric]+'，用左右方向键或触摸选择分钟',point);
+}
+const chooseHero=group('heroSwitch',i=>{
+ metric=i;point=60;showIncident();
+ $('reveal').hidden=i===0;
+ $('reveal').innerHTML=i===1?'<b class="danger">先暂停放量。</b>14:30 这批请求有 30% 在 10 ms 就失败了。它们拉低了均值，用户却没拿到结果。':'成功请求的 P95 仍是 <b>400 ms</b>。失败者全被排除在这个统计之外。';
+ const cta=$('investigate');
+ cta.firstChild.nodeValue=i===1?'再看成功 P95 ':'再看一眼失败率 ';
+ cta.onclick=()=>{
+  chooseHero(i===1?2:1);
+  if($('reveal').getBoundingClientRect().bottom>innerHeight)document.querySelector('.chartcase').scrollIntoView({block:'nearest'});
+ };
+});
+incident.addEventListener('keydown',e=>{
+ const keys={ArrowLeft:point-1,ArrowDown:point-1,ArrowRight:point+1,ArrowUp:point+1,Home:0,End:60};
+ if(!Object.hasOwn(keys,e.key))return;
+ e.preventDefault();point=Math.min(60,Math.max(0,keys[e.key]));showIncident();
+});
+function scrub(e){const n=incident.pick(e);if(point!==n){point=n;showIncident()}}
+incident.onpointerdown=scrub;
+incident.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)scrub(e)};
+incident.onpointerleave=e=>{if(e.pointerType==='mouse'){point=60;showIncident()}};
+group('zeros',i=>{
+ const r=[
+ ['1','1,200','0%','采集正常，1,200 次请求中没有记录到错误。还要看按时交付和结果是否符合约定。'],
+ ['1','0','无分母','采集正常，计数器没有增长。夜间可能没人用，白天就要查入口路由和调用方。'],
+ ['0','未知','未知','目标仍在，但抓取失败。检查采集端点、网络与实例存活。若目标从发现列表消失，连 up 这条序列也可能缺失。']
+ ][i];
+ ['scrape','req','err','zeroNote'].forEach((id,j)=>put(id,r[j]));
+});
+const flow=Array.from({length:7*24*4},(_,i)=>{
+ const hour=(i%96)/4,day=Math.floor(i/96);
+ return Math.round(18+Math.sin(i*2.31)*3+(day<5?1:.85)*(54*Math.exp(-(((hour-9)/1.9)**2))+100*Math.exp(-(((hour-20)/1.65)**2))));
+});
+function showTraffic(){
+ const a=wide?flow:flow.slice(-24);
+ const labels=wide?[[0,'周一'],[192,'周三'],[384,'周五'],[576,'周日']]:[[0,'18时'],[8,'20时'],[16,'22时'],[23,'23:45']];
+ draw('trend',a,0,150,[0,50,100,150],labels,a.length-18,'19:30 发版',wide?'一周每天早晚双峰，周末峰值较低':'周日傍晚发版前流量已开始上升，晚八点达到高峰');
+ put('trendNote',wide?'拉远到一周，每天 9 点和 20 点附近都有高峰。周日的曲线符合这个节奏。':'周日 18:00 起，每 15 分钟一个点。19:30 发版后流量继续爬升，切到 7d 看看这段涨幅是否常见。');
+}
+group('window',i=>{wide=!!i;showTraffic()});
+let selectedBar=0;
+const barButtons=Array.from({length:6},(_,i)=>{
+ const b=document.createElement('button');
+ b.innerHTML='<span class="column"><span class="count"></span></span><span class="bin"></span>';
+ if(!i)b.className='danger';
+ b.onclick=()=>{selectedBar=i;sample()};
+ $('bars').append(b);
+ return b;
+});
+function sample(){
+ const f=Number($('fail').value),tail=Number($('tail').value);
+ const times=[10,150,200,300,400,tail];
+ const counts=[f*10,...[200,500,200,80,20].map(n=>n*(100-f)/100)];
+ const success=1000-counts[0],onTime=success-counts[5];
+ const mean=counts.reduce((s,n,i)=>s+n*times[i],0)/1000;
+ let rank=Math.ceil(.95*success),q=1;
+ while(rank>counts[q])rank-=counts[q++];
+ put('fOut',f+'%');put('tOut',tail+' ms');
+ put('mean',+mean.toFixed(2));put('p95',times[q]);put('ok',success/10+'%');put('timely',onTime/10+'%');
+ $('timely').classList.toggle('danger',onTime<970);
+ put('budget',success+' 次成功，其中 '+counts[5]+' 次超过 500 ms。按时成功 '+onTime+' ÷ 1,000 = '+onTime/10+'%，'+(onTime<970?'低于':'达到')+'本例的 97% 目标线。');
+ const describe=i=>times[i]+' ms · '+(i?'成功':'快速失败')+' '+counts[i]+' 次，占全部请求的 '+counts[i]/10+'%';
+ barButtons.forEach((b,i)=>{
+  b.setAttribute('aria-pressed',String(i===selectedBar));
+  b.setAttribute('aria-label',describe(i));
+  b.firstChild.style.height=counts[i]/10+'%';
+  b.querySelector('.count').textContent=counts[i];
+  b.lastChild.textContent=times[i];
+ });
+ put('barNote',describe(selectedBar));
+}
+$('fail').oninput=$('tail').oninput=sample;
+$('baseline').onclick=()=>{$('fail').value=0;$('tail').value=1400;sample()};
+sample();
+group('cases',i=>{
+ const [out,fallback,dep,account]=[
+ ['ok','no','主 ok','入口记一次成功，计入分子和分母。主模型调用一次。'],
+ ['ok','yes','主 timeout · 备 ok','备用结果满足最低约定。入口记一次成功，降级数加一。主模型仍要记一次超时，备用模型记一次成功。'],
+ ['error','yes','主 timeout · 备 error','两次下游调用失败，入口只记一次错误，计入分母。降级尝试也要记。'],
+ ['biz_reject','no','未调用','输入格式超出约定范围，校验层直接拒绝。单列拒绝数，分子分母都不变。'],
+ ['canceled','no','未调用','用户在分派前撤销请求。记录主动取消，不计入本例的可用率。']
+ ][i];
+ $('labels').innerHTML='<code>outcome='+out+'</code><code>fallback='+fallback+'</code><code>dep · '+dep+'</code>';
+ put('account',account);
+},1);
+function capacity(){
+ const ms=Number($('service').value),sec=Number($('duration').value);
+ const need=ms/10,cap=40000/ms,extra=Math.max(0,100-cap)*sec;
+ const round=n=>+n.toFixed(1);
+ put('sOut',ms+' ms');put('dOut',sec+' s');
+ put('need',need);put('limit',round(cap));put('backlog',round(extra));
+ put('occupied',Math.min(40,need)+' / 40');
+ $('busy').style.width=Math.min(100,need/40*100)+'%';
+ $('queueFill').style.width=extra/54+'%';
+ $('backlog').classList.toggle('danger',extra>0);
+ put('queueResult','100 × '+ms/1000+' = '+need+' 个并发位。'+(extra?'实际只有 40 个。每秒约有 '+round(100-cap)+' 个请求来不及处理，'+sec+' 秒后约积压 '+round(extra)+' 个。':need===40?'刚好满载。模型里没有积压，线上稍有波动就会排队。':'还剩 '+(40-need)+' 个并发位，当前没有新增积压。'));
+}
+$('service').oninput=$('duration').oninput=capacity;
+$('normal').onclick=()=>{$('service').value=200;capacity()};
+capacity();
+group('guess',i=>{
+ all('.extra').forEach(el=>el.hidden=false);
+ $('traceAnswer').className='result';
+ put('traceAnswer',[
+ '网关外只有 60 + 50 = 110 ms，解释不了大部分差值。',
+ '先查入口网关。它比应用早 510 ms 收到请求。',
+ '模型的 260 ms 已经包含在应用的 340 ms 里。'
+ ][i]+' 展开网关记录，发现请求在第 70 到 560 ms 等待转发，排了 490 ms。下一步查网关连接池和后端可用实例。');
+},-1);
+const types=[
+ ['同步 API · 实时识别','入口收到请求到完整响应写出，按成功和失败分开。对照调用方端到端 P95 和 500 ms 内成功率。','每秒入口请求数，另看图片大小分布。下游重试单独计数。','超时、系统拒绝、返回无效结果都记错误，另画降级率。','在途请求数对照并发上限，再看连接池等待和 GPU 使用率。','接口最后一次写出不代表用户收到。用同一追踪 ID 对照客户端计时。'],
+ ['流式 Agent · SSE','首字时间 TTFT 从客户端发起到收到首个有效内容 token，排除建连、心跳、空事件。另看相邻内容间隔与完整结束耗时。','活跃会话数和全服务输出 Token 总吞吐。总吞吐 = 窗口内所有会话输出 token 数 ÷ 窗口秒数。','首字前失败、吐字中断、缺少正常结束事件分别计数，主动停止单列。','并发会话对照配额上限，另看每分钟 Token 配额余量、限流与多步 Agent 每会话调用步数（防循环烧穿配额）。','逐会话速度用首字之后的输出 token 数 ÷ 首字至末字秒数，再看分布，剔除无有效间隔的样本。总吞吐上涨时，单个用户仍可能读得更慢。若服务端已写出、客户端却成批收到，检查 Nginx 代理缓冲和流式刷新。'],
+ ['异步队列 · 文档解析','入队到开始、开始到执行结束、入队到交付分开计时。另看最老等待任务年龄，即当前时刻减去最早仍在等待的任务入队时间。','每分钟入队、开始、完成、交付各多少件。用稳定任务标识去重，重试次数另记。','最终失败、超期未交付、死信任务分别统计，定位卡在哪个阶段。','等待深度、运行中任务数、在线 Worker 数和并发上限一起看。','Worker 全挂时，没有新任务开始或结束，排队和执行 P95 都可能没新样本。用独立于 Worker 的采集器读队列，盯住最老等待年龄、消费停滞和心跳。空队列单独标明。']
+];
+let edited=false;
+$('promptText').oninput=()=>{edited=true;put('copyState','')};
+group('types',i=>{
+ const t=types[i];
+ $('typeBody').innerHTML='<h3 style="margin:22px 0 14px">'+t[0]+'</h3><dl>'+['延迟','流量','错误','饱和度'].map((key,j)=>'<div class="definition"><dt><b>'+key+'</b></dt><dd>'+t[j+1]+'</dd></div>').join('')+'</dl><p class="result">'+t[5]+'</p>';
+ if(!edited){
+ $('promptText').value=[
+ '请审查我的'+t[0]+'服务监控。以下是脱敏信息。',
+ '服务入口和调用链：[填写]。最低交付约定：[填写]。目标：[时间窗口] 内至少 [比例] 的有效请求在 [时限] 内交付。容量上限：[填写]。允许降级的条件和预期比例：[填写]。现有埋点：[填写]。',
+ '先列出缺少的事实，不要编造阈值或指标名。把服务监控和算法效果拆成两张看板。服务看板顶部放用户症状，下面按依赖、资源逐层排障。',
+ '按延迟、流量、错误、饱和度列出指标，写清单位、窗口、起止点、分子分母和标签枚举。分开记录 outcome、fallback 和每次 dep 结果。解释业务拒绝和主动取消如何处理。',
+ ['请区分调用方与服务端计时，拆开成功和失败延迟。','请定义有效内容 TTFT、单会话速度和总吞吐，检查代理缓冲。','请分别定义等待、执行、交付，验证 Worker 全停时还能发现积压。'][i],
+ '给出最小埋点、分桶和 PromQL，核对零错误、无流量、采集缺失。设计版本和周期对比。按影响给出电话、消息和工单规则，写出触发、恢复、处理动作及验证方法。'
+ ].join('\n\n');
+ put('copyState','');
+ }
+});
+const seen=new Set();
+group('faults',(i,b)=>{
+ b.classList.add('seen');seen.add(i);put('found',seen.size+' / 4');
+ put('critique',[
+ '2.4 秒是已开始任务排了多久，还是仍在等的任务已经等了多久？改成“近 15 分钟开始执行的任务 · 入队到首次开工 P95”，旁边放最老等待年龄。',
+ '计时到执行结束，还是用户拿到结果？用入队到交付的 P50、P95 和按时交付率，再分开排队与执行。尚未完成的任务不能悄悄漏掉。',
+ 'HTTP 200 只能说明接口返回了这个状态码。接单成功也可能解析失败。追踪任务到最终交付，按业务码区分拒绝和系统失败。',
+ '48 个算多吗？先说明在途是否含等待。若 48 个都在执行，上限 50 时只剩 2 个位置，上限 200 时还剩 152 个。'
+ ][i]);
+},-1);
+$('copy').onclick=async()=>{
+ const field=$('promptText');
+ let ok=false;
+ try{await navigator.clipboard.writeText(field.value);ok=true}
+ catch{field.focus();field.select();try{ok=document.execCommand('copy')}catch{}}
+ put('copyState',ok?'已复制':'文本已选中，请用系统复制功能');
+};
+let lastWidth=0;
+new ResizeObserver(()=>{
+ const width=incident.clientWidth;
+ if(width!==lastWidth){lastWidth=width;showIncident();showTraffic()}
+ progress();
+}).observe(document.querySelector('main'));
+progress();
 </script>
 </body>
 </html>
